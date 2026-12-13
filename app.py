@@ -2247,6 +2247,563 @@ def news_feed_react(post_id: str, action: str):
             target_post["saves"] += 1
 
     return redirect(url_for("news_feed"))
+STUDIO_SCENES = [
+    {
+        "id": "set-clean-white",
+        "name": "Set Blanco Comercial",
+        "category": "Producto y Marca",
+        "mood": "Limpio · Alta claridad",
+        "bg_css": "linear-gradient(135deg, #FFFFFF 0%, #EFF6FF 55%, #FEF2F2 100%)",
+        "accent": "#0052CC",
+        "tip": "Ideal para lanzamientos, anuncios limpios y portadas con alto contraste.",
+    },
+    {
+        "id": "set-dark-studio",
+        "name": "Cabina Oscura con Luz",
+        "category": "Impacto y Contraste",
+        "mood": "Dramático · Enfoque total",
+        "bg_css": "linear-gradient(135deg, #090D16 0%, #111827 55%, #1E293B 100%)",
+        "accent": "#EF4444",
+        "tip": "Resalta titulares cortos, frases de impacto y piezas tipo portada de video.",
+    },
+    {
+        "id": "set-tricolor-pulse",
+        "name": "Pulso Tricolor Dinámico",
+        "category": "Campaña Social",
+        "mood": "Energético · Juvenil",
+        "bg_css": "linear-gradient(135deg, #0F172A 0%, #0052CC 52%, #D92D20 100%)",
+        "accent": "#FACC15",
+        "tip": "Excelente para promos relámpago, retos de comunidad y llamados a la acción.",
+    },
+    {
+        "id": "set-editorial-grid",
+        "name": "Cuadrícula Editorial Pro",
+        "category": "Carrusel y Guías",
+        "mood": "Estructurado · Educativo",
+        "bg_css": "linear-gradient(135deg, #F8FAFC 0%, #E2E8F0 65%, #DBEAFE 100%)",
+        "accent": "#0052CC",
+        "tip": "Perfecto para láminas educativas, comparativas y checklists guardables.",
+    },
+]
+
+STUDIO_PRESETS = [
+    {
+        "id": "hook-3s",
+        "label": "Gancho 3s",
+        "headline": "Deja de hacer esto en tus videos",
+        "subheadline": "Ajusta el primer corte y duplica la retención real",
+        "cta": "VER EL TRUCO COMPLETO",
+        "format": "Vertical 9:16",
+    },
+    {
+        "id": "promo-drop",
+        "label": "Lanzamiento",
+        "headline": "Nueva etapa disponible hoy",
+        "subheadline": "Estrategia, diseño y acción en un solo flujo",
+        "cta": "EMPEZAR AHORA",
+        "format": "Cuadrado 1:1",
+    },
+    {
+        "id": "facto-pro",
+        "label": "Dato Clave",
+        "headline": "La constancia gana al impulso",
+        "subheadline": "Un buen sistema vale más que una idea suelta",
+        "cta": "GUARDAR PARA HOY",
+        "format": "Historia 9:16",
+    },
+]
+
+STUDIO_STYLES = """
+<style>
+  .studio-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+  }
+
+  .studio-canvas-frame {
+    position: relative;
+    border-radius: 22px;
+    min-height: 255px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    overflow: hidden;
+    border: 1.5px solid rgba(0, 82, 204, 0.2);
+    box-shadow: 0 16px 36px rgba(17, 24, 39, 0.14);
+    transition: background 0.35s ease;
+  }
+
+  .studio-floating-badge {
+    align-self: flex-start;
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    background: rgba(255, 255, 255, 0.9);
+    color: var(--text-main);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
+    animation: floatStudioChip 3.6s ease-in-out infinite alternate;
+  }
+
+  @keyframes floatStudioChip {
+    0% { transform: translateY(0px); }
+    100% { transform: translateY(-4px); }
+  }
+
+  .studio-preview-headline {
+    font-size: 1.45rem;
+    font-weight: 900;
+    line-height: 1.15;
+    margin-top: 18px;
+    max-width: 95%;
+    transition: all 0.25s ease;
+  }
+
+  .studio-preview-sub {
+    font-size: 0.92rem;
+    line-height: 1.4;
+    margin-top: 8px;
+    max-width: 92%;
+    opacity: 0.9;
+  }
+
+  .studio-preview-cta {
+    margin-top: 16px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 14px;
+    border-radius: 11px;
+    font-size: 0.8rem;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+    width: fit-content;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.18);
+  }
+
+  .scene-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 10px;
+  }
+
+  .scene-option-btn {
+    border: 1.5px solid var(--border-soft);
+    background: #FFFFFF;
+    border-radius: 14px;
+    padding: 10px;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 0.2s ease, transform 0.15s ease;
+  }
+
+  .scene-option-btn.active {
+    border-color: var(--accent-blue);
+    box-shadow: 0 0 0 3px rgba(0, 82, 204, 0.12);
+  }
+
+  .scene-option-btn:active {
+    transform: scale(0.98);
+  }
+
+  .scene-swatch {
+    height: 36px;
+    border-radius: 9px;
+    margin-bottom: 7px;
+    border: 1px solid rgba(17, 24, 39, 0.08);
+  }
+
+  .scene-opt-title {
+    font-size: 0.82rem;
+    font-weight: 800;
+    color: var(--text-main);
+  }
+
+  .scene-opt-sub {
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+
+  .preset-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+  }
+
+  .preset-pill-btn {
+    border: 1px solid var(--border-soft);
+    background: #F9FAFB;
+    color: var(--text-main);
+    padding: 7px 12px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .preset-pill-btn:active {
+    background: rgba(0, 82, 204, 0.1);
+    border-color: var(--accent-blue);
+    color: var(--accent-blue);
+  }
+
+  .draft-item-card {
+    background: #F9FAFB;
+    border: 1px solid var(--border-soft);
+    border-left: 4px solid var(--accent-blue);
+    border-radius: 14px;
+    padding: 12px;
+    margin-top: 10px;
+  }
+
+  .draft-item-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 4px;
+  }
+
+  .draft-item-title {
+    font-size: 0.92rem;
+    font-weight: 800;
+    color: var(--text-main);
+  }
+</style>
+"""
+
+STUDIO_TEMPLATE = """
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Estudio de Diseño | C-PRE Marketing</title>
+  """ + BASE_STYLES + AUTH_STYLES + HOME_STYLES + STUDIO_STYLES + """
+</head>
+<body>
+  <div class="spark yellow"></div>
+  <div class="spark blue"></div>
+  <div class="spark red"></div>
+
+  <header class="top-header">
+    <div class="brand-title">C-PRE <span>MARKETING</span></div>
+    <form class="search-box" action="/search" method="get">
+      <input type="search" name="q" placeholder="Buscar..." aria-label="Buscar">
+    </form>
+  </header>
+
+  <main class="main-stage">
+    <section class="floating-panel">
+      <div class="badge-row">
+        <span class="pill-blue">ETAPA 5 · ESTUDIO</span>
+        <span class="pill-red">DISEÑO Y COMPOSICIÓN</span>
+      </div>
+      <h1>Estudio Visual C-PRE</h1>
+      <p>
+        Adapta el fondo de estudio según el tipo de pieza, cambia textos en vivo y guarda tus borradores listos para publicar.
+      </p>
+      <div class="studio-toolbar">
+        <button type="button" class="react-btn saved" onclick="cycleStudioScene()">↻ Cambiar escena</button>
+        <button type="button" class="react-btn" onclick="toggleFloatingOverlays()">✦ Elementos flotantes</button>
+        <span id="studioFormatBadge" class="pill-blue">Formato: {{ active_format }}</span>
+      </div>
+    </section>
+
+    {% if flash_msg %}
+      <div class="flash-banner {{ 'flash-err' if flash_error else 'flash-ok' }}">
+        {{ flash_msg }}
+      </div>
+    {% endif %}
+
+    <section class="floating-panel" style="padding:14px;">
+      <div id="studioCanvasPreview" class="studio-canvas-frame" style="background: {{ active_scene.bg_css }};">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+          <span id="studioFloatingBadge" class="studio-floating-badge">{{ active_scene.name }}</span>
+          <span id="studioMoodPill" class="pill-red">{{ active_scene.mood }}</span>
+        </div>
+
+        <div>
+          <div id="studioPreviewHeadline" class="studio-preview-headline" style="color: {{ '#FFFFFF' if active_scene.id in ['set-dark-studio', 'set-tricolor-pulse'] else '#111827' }};">
+            {{ draft_headline }}
+          </div>
+          <div id="studioPreviewSub" class="studio-preview-sub" style="color: {{ '#E2E8F0' if active_scene.id in ['set-dark-studio', 'set-tricolor-pulse'] else '#374151' }};">
+            {{ draft_subheadline }}
+          </div>
+          <div id="studioPreviewCta" class="studio-preview-cta" style="background: {{ active_scene.accent }}; color: {{ '#111827' if active_scene.accent == '#FACC15' else '#FFFFFF' }};">
+            {{ draft_cta }}
+          </div>
+        </div>
+      </div>
+      <p id="studioSceneTip" style="margin-top:10px; font-size:0.8rem;">{{ active_scene.tip }}</p>
+    </section>
+
+    <section class="floating-panel">
+      <h2>1. Elige el fondo del estudio</h2>
+      <div class="scene-grid">
+        {% for sc in scenes %}
+          <button type="button"
+                  class="scene-option-btn {{ 'active' if sc.id == active_scene.id else '' }}"
+                  data-scene-id="{{ sc.id }}"
+                  onclick="selectStudioScene('{{ sc.id }}')">
+            <div class="scene-swatch" style="background: {{ sc.bg_css }};"></div>
+            <div class="scene-opt-title">{{ sc.name }}</div>
+            <div class="scene-opt-sub">{{ sc.category }}</div>
+          </button>
+        {% endfor %}
+      </div>
+
+      <h2 style="margin-top:16px;">2. Plantillas rápidas</h2>
+      <div class="preset-row">
+        {% for pr in presets %}
+          <button type="button"
+                  class="preset-pill-btn"
+                  onclick="applyStudioPreset('{{ pr.headline|e }}', '{{ pr.subheadline|e }}', '{{ pr.cta|e }}', '{{ pr.format|e }}')">
+            {{ pr.label }}
+          </button>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="floating-panel">
+      <h2>3. Personaliza y guarda tu pieza</h2>
+      <form class="form-stack" action="/studio/save" method="post" style="margin-top:10px;">
+        <input id="inputSceneId" type="hidden" name="scene_id" value="{{ active_scene.id }}">
+        <select id="inputFormat" class="select-field" name="format_label" onchange="syncStudioLive()">
+          <option value="Vertical 9:16" {{ 'selected' if active_format == 'Vertical 9:16' else '' }}>Formato: Vertical 9:16 (TikTok / Reels / Shorts)</option>
+          <option value="Cuadrado 1:1" {{ 'selected' if active_format == 'Cuadrado 1:1' else '' }}>Formato: Cuadrado 1:1 (Feed / Carrusel)</option>
+          <option value="Horizontal 16:9" {{ 'selected' if active_format == 'Horizontal 16:9' else '' }}>Formato: Horizontal 16:9 (Portada / Banner)</option>
+        </select>
+        <input id="inputHeadline" class="input-field" type="text" name="headline" maxlength="90" value="{{ draft_headline }}" placeholder="Título principal de tu diseño" oninput="syncStudioLive()" required>
+        <input id="inputSubheadline" class="input-field" type="text" name="subheadline" maxlength="140" value="{{ draft_subheadline }}" placeholder="Subtítulo o idea de apoyo" oninput="syncStudioLive()" required>
+        <input id="inputCta" class="input-field" type="text" name="cta" maxlength="45" value="{{ draft_cta }}" placeholder="Texto del botón o llamado a la acción" oninput="syncStudioLive()" required>
+        <button type="submit" class="btn-primary" style="margin-top:4px;">Guardar borrador en el estudio</button>
+      </form>
+    </section>
+
+    <section class="floating-panel">
+      <div class="badge-row">
+        <span class="pill-blue">BORRADORES GUARDADOS</span>
+        <span class="pill-red">{{ drafts|length }} PIEZA(S)</span>
+      </div>
+      <h2>Tus composiciones recientes</h2>
+
+      {% for item in drafts %}
+        <article class="draft-item-card">
+          <div class="draft-item-head">
+            <span class="draft-item-title">{{ item.headline }}</span>
+            <span class="pill-blue">{{ item.format_label }}</span>
+          </div>
+          <p style="font-size:0.84rem;">{{ item.subheadline }}</p>
+          <div class="news-meta-bar" style="margin-top:8px; padding-top:8px;">
+            <span>Escena: <strong>{{ item.scene_name }}</strong> · CTA: <strong>{{ item.cta }}</strong></span>
+            <form action="/studio/delete/{{ item.id }}" method="post" style="margin:0;">
+              <button type="submit" class="react-btn liked" style="padding:4px 9px; font-size:0.72rem;">Eliminar</button>
+            </form>
+          </div>
+        </article>
+      {% else %}
+        <p style="margin-top:8px;">Aún no has guardado borradores en esta sesión. Ajusta una escena y guarda tu primera pieza.</p>
+      {% endfor %}
+    </section>
+  </main>
+
+  <nav class="bottom-dock">
+    <a href="/home" class="dock-btn"><span>Inicio</span></a>
+    <a href="/news" class="dock-btn"><span>Noticias</span></a>
+    <a href="/studio" class="dock-btn active"><span>Estudio</span></a>
+    <a href="/profe-web" class="dock-btn"><span>Profe Web</span></a>
+    <a href="/profile" class="dock-btn"><span>Perfil</span></a>
+  </nav>
+
+  <script>
+    (function() {
+      const SCENES_MAP = {
+        {% for sc in scenes %}
+        "{{ sc.id }}": {
+          id: "{{ sc.id }}",
+          name: "{{ sc.name }}",
+          mood: "{{ sc.mood }}",
+          bg_css: "{{ sc.bg_css }}",
+          accent: "{{ sc.accent }}",
+          tip: "{{ sc.tip }}",
+          dark: {{ 'true' if sc.id in ['set-dark-studio', 'set-tricolor-pulse'] else 'false' }}
+        }{{ ',' if not loop.last else '' }}
+        {% endfor %}
+      };
+      const SCENE_ORDER = Object.keys(SCENES_MAP);
+      let overlaysVisible = true;
+
+      window.selectStudioScene = function(sceneId) {
+        const sc = SCENES_MAP[sceneId];
+        if (!sc) return;
+        document.getElementById("inputSceneId").value = sc.id;
+        const frame = document.getElementById("studioCanvasPreview");
+        frame.style.background = sc.bg_css;
+
+        const headlineEl = document.getElementById("studioPreviewHeadline");
+        const subEl = document.getElementById("studioPreviewSub");
+        const ctaEl = document.getElementById("studioPreviewCta");
+        const badgeEl = document.getElementById("studioFloatingBadge");
+        const moodEl = document.getElementById("studioMoodPill");
+        const tipEl = document.getElementById("studioSceneTip");
+
+        headlineEl.style.color = sc.dark ? "#FFFFFF" : "#111827";
+        subEl.style.color = sc.dark ? "#E2E8F0" : "#374151";
+        ctaEl.style.background = sc.accent;
+        ctaEl.style.color = sc.accent === "#FACC15" ? "#111827" : "#FFFFFF";
+        badgeEl.textContent = sc.name;
+        moodEl.textContent = sc.mood;
+        tipEl.textContent = sc.tip;
+
+        document.querySelectorAll(".scene-option-btn").forEach(btn => {
+          btn.classList.toggle("active", btn.getAttribute("data-scene-id") === sc.id);
+        });
+      };
+
+      window.cycleStudioScene = function() {
+        const currentId = document.getElementById("inputSceneId").value;
+        const idx = SCENE_ORDER.indexOf(currentId);
+        const nextId = SCENE_ORDER[(idx + 1) % SCENE_ORDER.length];
+        window.selectStudioScene(nextId);
+      };
+
+      window.applyStudioPreset = function(headline, subheadline, cta, formatLabel) {
+        document.getElementById("inputHeadline").value = headline;
+        document.getElementById("inputSubheadline").value = subheadline;
+        document.getElementById("inputCta").value = cta;
+        const fmtSelect = document.getElementById("inputFormat");
+        for (let i = 0; i < fmtSelect.options.length; i++) {
+          if (fmtSelect.options[i].value === formatLabel) {
+            fmtSelect.selectedIndex = i;
+            break;
+          }
+        }
+        window.syncStudioLive();
+      };
+
+      window.syncStudioLive = function() {
+        const hVal = document.getElementById("inputHeadline").value.trim() || "Tu título principal";
+        const sVal = document.getElementById("inputSubheadline").value.trim() || "Tu subtítulo estratégico";
+        const cVal = document.getElementById("inputCta").value.trim() || "ACCIÓN";
+        const fVal = document.getElementById("inputFormat").value;
+
+        document.getElementById("studioPreviewHeadline").textContent = hVal;
+        document.getElementById("studioPreviewSub").textContent = sVal;
+        document.getElementById("studioPreviewCta").textContent = cVal;
+        document.getElementById("studioFormatBadge").textContent = "Formato: " + fVal;
+      };
+
+      window.toggleFloatingOverlays = function() {
+        overlaysVisible = !overlaysVisible;
+        const badgeEl = document.getElementById("studioFloatingBadge");
+        const moodEl = document.getElementById("studioMoodPill");
+        const ctaEl = document.getElementById("studioPreviewCta");
+        const displayVal = overlaysVisible ? "" : "none";
+        if (badgeEl) badgeEl.style.display = displayVal;
+        if (moodEl) moodEl.style.display = displayVal;
+        if (ctaEl) ctaEl.style.display = overlaysVisible ? "inline-flex" : "none";
+      };
+    })();
+  </script>
+</body>
+</html>
+"""
+
+
+def _get_scene_by_id(scene_id: str) -> dict:
+    for item in STUDIO_SCENES:
+        if item["id"] == scene_id:
+            return item
+    return STUDIO_SCENES[0]
+
+
+@app.get("/studio")
+def studio_workspace():
+    if not has_accepted_terms():
+        return redirect(url_for("entry_point"))
+    user = get_active_session_user()
+    if not user:
+        return redirect(url_for("auth_hub", msg="Inicia sesión para entrar al Estudio de Diseño."))
+
+    user_key = user["username"]
+    user_drafts = APP_STATE.setdefault("studio_drafts", {}).setdefault(user_key, [])
+    active_scene = _get_scene_by_id(request.args.get("scene", STUDIO_SCENES[0]["id"]))
+    first_preset = STUDIO_PRESETS[0]
+
+    return render_template_string(
+        STUDIO_TEMPLATE,
+        scenes=STUDIO_SCENES,
+        presets=STUDIO_PRESETS,
+        active_scene=active_scene,
+        active_format=first_preset["format"],
+        draft_headline=first_preset["headline"],
+        draft_subheadline=first_preset["subheadline"],
+        draft_cta=first_preset["cta"],
+        drafts=user_drafts,
+        flash_msg=request.args.get("msg", ""),
+        flash_error=request.args.get("err", "0") == "1",
+    )
+
+
+@app.post("/studio/save")
+def studio_save_draft():
+    if not has_accepted_terms():
+        return redirect(url_for("entry_point"))
+    user = get_active_session_user()
+    if not user:
+        return redirect(url_for("auth_hub"))
+
+    scene = _get_scene_by_id((request.form.get("scene_id") or "").strip())
+    headline = (request.form.get("headline") or "").strip()
+    subheadline = (request.form.get("subheadline") or "").strip()
+    cta = (request.form.get("cta") or "").strip()
+    format_label = (request.form.get("format_label") or "Vertical 9:16").strip()
+
+    if format_label not in {"Vertical 9:16", "Cuadrado 1:1", "Horizontal 16:9"}:
+        format_label = "Vertical 9:16"
+
+    if len(headline) < 3 or len(subheadline) < 4:
+        return redirect(url_for("studio_workspace", scene=scene["id"], msg="Completa un título y subtítulo válidos antes de guardar.", err=1))
+
+    draft_item = {
+        "id": f"draft-{int(datetime.now(timezone.utc).timestamp() * 1000)}",
+        "scene_id": scene["id"],
+        "scene_name": scene["name"],
+        "format_label": format_label,
+        "headline": headline[:90],
+        "subheadline": subheadline[:140],
+        "cta": (cta or "VER MÁS")[:45],
+        "saved_at": datetime.now(timezone.utc).isoformat(),
+    }
+    user_drafts = APP_STATE.setdefault("studio_drafts", {}).setdefault(user["username"], [])
+    user_drafts.insert(0, draft_item)
+    APP_STATE["studio_drafts"][user["username"]] = user_drafts[:20]
+
+    return redirect(url_for("studio_workspace", scene=scene["id"], msg="Borrador guardado en tu Estudio Visual."))
+
+
+@app.post("/studio/delete/<draft_id>")
+def studio_delete_draft(draft_id: str):
+    if not has_accepted_terms():
+        return redirect(url_for("entry_point"))
+    user = get_active_session_user()
+    if not user:
+        return redirect(url_for("auth_hub"))
+
+    user_drafts = APP_STATE.setdefault("studio_drafts", {}).setdefault(user["username"], [])
+    APP_STATE["studio_drafts"][user["username"]] = [d for d in user_drafts if d["id"] != draft_id]
+    return redirect(url_for("studio_workspace", msg="Borrador eliminado."))
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
