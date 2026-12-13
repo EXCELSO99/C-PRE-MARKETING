@@ -3662,6 +3662,533 @@ def profe_web_clear():
 
     APP_STATE.setdefault("profe_web_chats", {})[user["username"]] = []
     return redirect(url_for("profe_web_hub", msg="Historial de Profe Web limpiado."))
+CAMPAIGN_OBJECTIVES = [
+    {
+        "id": "reach-growth",
+        "label": "Alcance y Descubrimiento",
+        "color": "#0052CC",
+        "kpi_label": "Impresiones / Vistas",
+        "default_target": 5000,
+    },
+    {
+        "id": "engagement-boost",
+        "label": "Interacción y Comunidad",
+        "color": "#D92D20",
+        "kpi_label": "Guardados / Comentarios",
+        "default_target": 450,
+    },
+    {
+        "id": "lead-conversion",
+        "label": "Conversión y Clics",
+        "color": "#0F172A",
+        "kpi_label": "Clics / Leads",
+        "default_target": 180,
+    },
+    {
+        "id": "brand-launch",
+        "label": "Lanzamiento de Pieza",
+        "color": "#2563EB",
+        "kpi_label": "Reproducciones Completas",
+        "default_target": 2500,
+    },
+]
+
+CAMPAIGN_CHANNELS = [
+    "TikTok",
+    "Instagram",
+    "YouTube",
+    "Facebook",
+    "Multiplataforma",
+]
+
+CAMPAIGN_STYLES = """
+<style>
+  .campaign-hero {
+    background: linear-gradient(145deg, #090D16 0%, #111827 58%, #1E293B 100%);
+    color: #FFFFFF;
+    border-radius: 22px;
+    padding: 18px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: 0 16px 36px rgba(17, 24, 39, 0.22);
+  }
+
+  .campaign-hero h1,
+  .campaign-hero h2 {
+    color: #FFFFFF;
+  }
+
+  .campaign-hero p {
+    color: #CBD5E1;
+  }
+
+  .campaign-card {
+    background: rgba(255, 255, 255, 0.97);
+    border: 1px solid var(--border-soft);
+    border-radius: 18px;
+    padding: 15px;
+    box-shadow: 0 8px 22px rgba(17, 24, 39, 0.06);
+    animation: popIn 0.28s ease-out;
+  }
+
+  .campaign-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 6px;
+  }
+
+  .campaign-title-txt {
+    font-size: 1rem;
+    font-weight: 800;
+    color: var(--text-main);
+  }
+
+  .status-badge {
+    font-size: 0.72rem;
+    font-weight: 800;
+    padding: 4px 10px;
+    border-radius: 999px;
+    text-transform: uppercase;
+  }
+
+  .status-active {
+    background: rgba(0, 82, 204, 0.12);
+    color: var(--accent-blue);
+  }
+
+  .status-paused {
+    background: rgba(250, 204, 21, 0.22);
+    color: #854D0E;
+  }
+
+  .status-completed {
+    background: rgba(16, 185, 129, 0.15);
+    color: #065F46;
+  }
+
+  .progress-track {
+    width: 100%;
+    height: 9px;
+    border-radius: 999px;
+    background: #E5E7EB;
+    overflow: hidden;
+    margin-top: 10px;
+  }
+
+  .progress-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--accent-blue) 0%, var(--accent-red) 100%);
+    transition: width 0.35s ease;
+  }
+
+  .campaign-stats-line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 7px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--text-muted);
+  }
+
+  .inline-step-form {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-top: 12px;
+    flex-wrap: wrap;
+  }
+
+  .inline-step-form input[type="number"] {
+    width: 105px;
+    padding: 7px 10px;
+    border-radius: 10px;
+    border: 1.5px solid var(--border-soft);
+    font-size: 0.84rem;
+    font-weight: 700;
+    background: #F9FAFB;
+    color: var(--text-main);
+  }
+</style>
+"""
+
+CAMPAIGNS_TEMPLATE = """
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Gestor de Campañas | C-PRE Marketing</title>
+  """ + BASE_STYLES + AUTH_STYLES + HOME_STYLES + NEWS_STYLES + CAMPAIGN_STYLES + """
+</head>
+<body>
+  <div class="spark yellow"></div>
+  <div class="spark blue"></div>
+  <div class="spark red"></div>
+
+  <header class="top-header">
+    <div class="brand-title">C-PRE <span>MARKETING</span></div>
+    <form class="search-box" action="/search" method="get">
+      <input type="search" name="q" placeholder="Buscar..." aria-label="Buscar">
+    </form>
+  </header>
+
+  <main class="main-stage">
+    <section class="campaign-hero">
+      <div class="badge-row">
+        <span class="pill-blue">ETAPA 8 · CAMPAÑAS</span>
+        <span class="pill-red">PLANIFICACIÓN Y METAS</span>
+      </div>
+      <h1>Gestor de Campañas</h1>
+      <p>
+        Organiza tus lanzamientos por canal, define metas medibles y registra el avance real de cada pieza.
+      </p>
+      <div class="profe-status-strip">
+        <span>Activas: <strong>{{ active_count }}</strong></span>
+        <span>Completadas: <strong>{{ completed_count }}</strong></span>
+        <span>Total: <strong>{{ campaigns|length }}</strong></span>
+      </div>
+    </section>
+
+    {% if flash_msg %}
+      <div class="flash-banner {{ 'flash-err' if flash_error else 'flash-ok' }}">
+        {{ flash_msg }}
+      </div>
+    {% endif %}
+
+    <section class="floating-panel">
+      <h2>Nueva campaña</h2>
+      <form class="form-stack" action="/campaigns/create" method="post" style="margin-top:10px;">
+        <input class="input-field" type="text" name="name" maxlength="95" placeholder="Nombre de la campaña (ej. Drop Fin de Semana)" required>
+
+        <select class="select-field" name="channel">
+          {% for ch in channels %}
+            <option value="{{ ch }}">Canal: {{ ch }}</option>
+          {% endfor %}
+        </select>
+
+        <select id="selectCampaignObj" class="select-field" name="objective_id" onchange="syncCampaignDefaultGoal()">
+          {% for obj in objectives %}
+            <option value="{{ obj.id }}" data-goal="{{ obj.default_target }}">
+              Objetivo: {{ obj.label }} ({{ obj.kpi_label }})
+            </option>
+          {% endfor %}
+        </select>
+
+        <input id="inputGoalValue" class="input-field" type="number" name="goal_value" min="10" max="10000000" value="5000" placeholder="Meta numérica (ej. 5000)" required>
+
+        <textarea class="textarea-field" name="brief" maxlength="360" placeholder="Mensaje central, ángulo de gancho o nota clave de ejecución..." required></textarea>
+
+        <button type="submit" class="btn-primary" style="margin-top:4px;">Crear campaña</button>
+      </form>
+    </section>
+
+    <div class="filter-chips">
+      {% for st in status_filters %}
+        <a href="/campaigns?status={{ st }}" class="filter-chip {{ 'active' if active_status == st else '' }}">{{ st }}</a>
+      {% endfor %}
+    </div>
+
+    {% for c in campaigns %}
+      <article class="campaign-card">
+        <div class="campaign-card-top">
+          <span class="campaign-title-txt">{{ c.name }}</span>
+          <span class="status-badge status-{{ c.status }}">{{ c.status_label }}</span>
+        </div>
+
+        <div class="badge-row">
+          <span class="pill-blue">{{ c.channel }}</span>
+          <span class="pill-red">{{ c.objective_label }}</span>
+        </div>
+
+        <p style="font-size:0.85rem;">{{ c.brief }}</p>
+
+        <div class="progress-track">
+          <div class="progress-fill" style="width: {{ c.progress_pct }}%;"></div>
+        </div>
+
+        <div class="campaign-stats-line">
+          <span>{{ c.current_value }} / {{ c.goal_value }} · {{ c.kpi_label }}</span>
+          <span>{{ c.progress_pct }}%</span>
+        </div>
+
+        <form class="inline-step-form" action="/campaigns/progress/{{ c.id }}" method="post">
+          <input type="number" name="delta_value" min="1" max="1000000" value="250" aria-label="Sumar avance">
+          <button type="submit" class="react-btn saved">+ Sumar avance</button>
+        </form>
+
+        <div class="news-actions">
+          <form action="/campaigns/status/{{ c.id }}" method="post" style="margin:0;">
+            <button type="submit" class="react-btn">
+              {{ 'Reanudar' if c.status == 'paused' else 'Pausar' }}
+            </button>
+          </form>
+          <form action="/campaigns/complete/{{ c.id }}" method="post" style="margin:0;">
+            <button type="submit" class="react-btn liked">Marcar meta</button>
+          </form>
+          <form action="/campaigns/delete/{{ c.id }}" method="post" style="margin:0;">
+            <button type="submit" class="react-btn">Eliminar</button>
+          </form>
+        </div>
+      </article>
+    {% else %}
+      <section class="floating-panel">
+        <h2>Sin campañas en este filtro</h2>
+        <p>Crea tu primera campaña arriba o cambia el filtro de estado para revisar tus registros.</p>
+      </section>
+    {% endfor %}
+  </main>
+
+  <nav class="bottom-dock">
+    <a href="/home" class="dock-btn"><span>Inicio</span></a>
+    <a href="/news" class="dock-btn"><span>Noticias</span></a>
+    <a href="/studio" class="dock-btn"><span>Estudio</span></a>
+    <a href="/profe-web" class="dock-btn"><span>Profe Web</span></a>
+    <a href="/profile" class="dock-btn active"><span>Perfil</span></a>
+  </nav>
+
+  <script>
+    (function() {
+      window.syncCampaignDefaultGoal = function() {
+        const sel = document.getElementById("selectCampaignObj");
+        const goalInp = document.getElementById("inputGoalValue");
+        if (!sel || !goalInp) return;
+        const opt = sel.options[sel.selectedIndex];
+        const suggested = opt ? opt.getAttribute("data-goal") : null;
+        if (suggested) {
+          goalInp.value = suggested;
+        }
+      };
+    })();
+  </script>
+</body>
+</html>
+"""
+
+
+def _get_campaign_objective(obj_id: str) -> dict:
+    for item in CAMPAIGN_OBJECTIVES:
+        if item["id"] == obj_id:
+            return item
+    return CAMPAIGN_OBJECTIVES[0]
+
+
+def _seed_user_campaigns(username: str) -> list:
+    store = APP_STATE.setdefault("user_campaigns", {})
+    if username not in store:
+        now_iso = datetime.now(timezone.utc).isoformat()
+        store[username] = [
+            {
+                "id": "camp-init-1",
+                "name": "Ganchos Cortos Semana 1",
+                "channel": "TikTok",
+                "objective_id": "reach-growth",
+                "objective_label": "Alcance y Descubrimiento",
+                "kpi_label": "Impresiones / Vistas",
+                "goal_value": 5000,
+                "current_value": 1850,
+                "brief": "Probar 3 aperturas distintas con corte rápido y texto limpio en pantalla.",
+                "status": "active",
+                "created_at": now_iso,
+            },
+            {
+                "id": "camp-init-2",
+                "name": "Carrusel de Valor y Guardados",
+                "channel": "Instagram",
+                "objective_id": "engagement-boost",
+                "objective_label": "Interacción y Comunidad",
+                "kpi_label": "Guardados / Comentarios",
+                "goal_value": 450,
+                "current_value": 210,
+                "brief": "Publicar secuencia educativa con cierre de pregunta para impulsar guardados.",
+                "status": "active",
+                "created_at": now_iso,
+            },
+        ]
+    return store[username]
+
+
+def _enrich_campaign(c: dict) -> dict:
+    item = dict(c)
+    goal = max(1, int(item.get("goal_value", 1)))
+    curr = max(0, int(item.get("current_value", 0)))
+    pct = min(100, int(round((curr / goal) * 100)))
+    item["progress_pct"] = pct
+    status_val = item.get("status", "active")
+    status_map = {
+        "active": "Activa",
+        "paused": "Pausada",
+        "completed": "Completada",
+    }
+    item["status_label"] = status_map.get(status_val, "Activa")
+    return item
+
+
+@app.get("/campaigns")
+def campaigns_hub():
+    if not has_accepted_terms():
+        return redirect(url_for("entry_point"))
+    user = get_active_session_user()
+    if not user:
+        return redirect(url_for("auth_hub", msg="Inicia sesión para gestionar tus campañas."))
+
+    raw_list = _seed_user_campaigns(user["username"])
+    active_status = (request.args.get("status") or "Todas").strip()
+    status_filters = ["Todas", "Activas", "Pausadas", "Completadas"]
+
+    status_key_map = {
+        "Activas": "active",
+        "Pausadas": "paused",
+        "Completadas": "completed",
+    }
+
+    enriched_all = [_enrich_campaign(c) for c in raw_list]
+    if active_status in status_key_map:
+        target_st = status_key_map[active_status]
+        filtered = [c for c in enriched_all if c["status"] == target_st]
+    else:
+        filtered = enriched_all
+
+    active_count = sum(1 for c in enriched_all if c["status"] == "active")
+    completed_count = sum(1 for c in enriched_all if c["status"] == "completed")
+
+    return render_template_string(
+        CAMPAIGNS_TEMPLATE,
+        campaigns=filtered,
+        channels=CAMPAIGN_CHANNELS,
+        objectives=CAMPAIGN_OBJECTIVES,
+        status_filters=status_filters,
+        active_status=active_status,
+        active_count=active_count,
+        completed_count=completed_count,
+        flash_msg=request.args.get("msg", ""),
+        flash_error=request.args.get("err", "0") == "1",
+    )
+
+
+@app.post("/campaigns/create")
+def campaigns_create():
+    if not has_accepted_terms():
+        return redirect(url_for("entry_point"))
+    user = get_active_session_user()
+    if not user:
+        return redirect(url_for("auth_hub"))
+
+    name = (request.form.get("name") or "").strip()
+    channel = (request.form.get("channel") or "Multiplataforma").strip()
+    if channel not in CAMPAIGN_CHANNELS:
+        channel = "Multiplataforma"
+
+    obj = _get_campaign_objective((request.form.get("objective_id") or "").strip())
+    brief = (request.form.get("brief") or "").strip()
+    try:
+        goal_value = int(request.form.get("goal_value") or obj["default_target"])
+    except ValueError:
+        goal_value = obj["default_target"]
+
+    goal_value = max(10, min(10000000, goal_value))
+    if len(name) < 3 or len(brief) < 6:
+        return redirect(url_for("campaigns_hub", msg="Escribe un nombre y una nota breve válida para la campaña.", err=1))
+
+    camp_list = _seed_user_campaigns(user["username"])
+    new_camp = {
+        "id": f"camp-{int(datetime.now(timezone.utc).timestamp() * 1000)}",
+        "name": name[:95],
+        "channel": channel,
+        "objective_id": obj["id"],
+        "objective_label": obj["label"],
+        "kpi_label": obj["kpi_label"],
+        "goal_value": goal_value,
+        "current_value": 0,
+        "brief": brief[:360],
+        "status": "active",
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    }
+    camp_list.insert(0, new_camp)
+    APP_STATE["user_campaigns"][user["username"]] = camp_list[:30]
+
+    return redirect(url_for("campaigns_hub", msg="Campaña creada y lista para seguir su avance."))
+
+
+@app.post("/campaigns/progress/<camp_id>")
+def campaigns_add_progress(camp_id: str):
+    if not has_accepted_terms():
+        return redirect(url_for("entry_point"))
+    user = get_active_session_user()
+    if not user:
+        return redirect(url_for("auth_hub"))
+
+    try:
+        delta = int(request.form.get("delta_value") or "0")
+    except ValueError:
+        delta = 0
+
+    if delta <= 0:
+        return redirect(url_for("campaigns_hub", msg="Ingresa un valor de avance mayor que cero.", err=1))
+
+    camp_list = _seed_user_campaigns(user["username"])
+    for c in camp_list:
+        if c["id"] == camp_id:
+            c["current_value"] = int(c.get("current_value", 0)) + delta
+            if c["current_value"] >= int(c.get("goal_value", 1)):
+                c["status"] = "completed"
+            elif c.get("status") == "paused":
+                c["status"] = "active"
+            break
+
+    return redirect(url_for("campaigns_hub", msg="Avance registrado en la campaña."))
+
+
+@app.post("/campaigns/status/<camp_id>")
+def campaigns_toggle_status(camp_id: str):
+    if not has_accepted_terms():
+        return redirect(url_for("entry_point"))
+    user = get_active_session_user()
+    if not user:
+        return redirect(url_for("auth_hub"))
+
+    camp_list = _seed_user_campaigns(user["username"])
+    for c in camp_list:
+        if c["id"] == camp_id:
+            c["status"] = "active" if c.get("status") == "paused" else "paused"
+            break
+
+    return redirect(url_for("campaigns_hub", msg="Estado de la campaña actualizado."))
+
+
+@app.post("/campaigns/complete/<camp_id>")
+def campaigns_mark_completed(camp_id: str):
+    if not has_accepted_terms():
+        return redirect(url_for("entry_point"))
+    user = get_active_session_user()
+    if not user:
+        return redirect(url_for("auth_hub"))
+
+    camp_list = _seed_user_campaigns(user["username"])
+    for c in camp_list:
+        if c["id"] == camp_id:
+            c["status"] = "completed"
+            c["current_value"] = max(int(c.get("current_value", 0)), int(c.get("goal_value", 1)))
+            break
+
+    return redirect(url_for("campaigns_hub", msg="Campaña marcada como completada."))
+
+
+@app.post("/campaigns/delete/<camp_id>")
+def campaigns_delete(camp_id: str):
+    if not has_accepted_terms():
+        return redirect(url_for("entry_point"))
+    user = get_active_session_user()
+    if not user:
+        return redirect(url_for("auth_hub"))
+
+    camp_list = _seed_user_campaigns(user["username"])
+    APP_STATE["user_campaigns"][user["username"]] = [c for c in camp_list if c["id"] != camp_id]
+    return redirect(url_for("campaigns_hub", msg="Campaña eliminada."))
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
