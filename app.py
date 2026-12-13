@@ -2804,6 +2804,388 @@ def studio_delete_draft(draft_id: str):
     user_drafts = APP_STATE.setdefault("studio_drafts", {}).setdefault(user["username"], [])
     APP_STATE["studio_drafts"][user["username"]] = [d for d in user_drafts if d["id"] != draft_id]
     return redirect(url_for("studio_workspace", msg="Borrador eliminado."))
+import random
+
+ROULETTE_SEGMENTS = [
+    {
+        "id": "hook-3s",
+        "label": "Gancho 3s",
+        "category": "Retención",
+        "color": "#0052CC",
+        "title": "El error que mata tu alcance en el segundo 2",
+        "prompt_idea": "Abre con un corte visual rápido y pregunta directa sobre lo que la audiencia hace mal al empezar.",
+        "action_route": "/studio",
+    },
+    {
+        "id": "before-after",
+        "label": "Antes / Después",
+        "category": "Prueba Visual",
+        "color": "#D92D20",
+        "title": "Proceso en bruto vs. pieza pulida",
+        "prompt_idea": "Muestra cómo pasas de un borrador básico a una composición clara con jerarquía de texto.",
+        "action_route": "/studio",
+    },
+    {
+        "id": "fact-check",
+        "label": "Dato Clave",
+        "category": "Autoridad",
+        "color": "#111827",
+        "title": "1 regla de oro que nadie aplica en su feed",
+        "prompt_idea": "Entrega un consejo concreto en menos de 20 segundos y cierra con una pregunta de dos opciones.",
+        "action_route": "/news",
+    },
+    {
+        "id": "challenge-24h",
+        "label": "Reto 24h",
+        "category": "Comunidad",
+        "color": "#2563EB",
+        "title": "Prueba este formato hoy y compara resultados",
+        "prompt_idea": "Publica una pieza con llamado a comentar una palabra clave y mide cuántas personas responden.",
+        "action_route": "/profe-web",
+    },
+    {
+        "id": "myth-breaker",
+        "label": "Rompe Mitos",
+        "category": "Debate",
+        "color": "#EF4444",
+        "title": "Por qué publicar todos los días no siempre ayuda",
+        "prompt_idea": "Compara cantidad sin foco frente a piezas bien pensadas con mensaje claro y gancho fuerte.",
+        "action_route": "/profe-web",
+    },
+    {
+        "id": "quick-checklist",
+        "label": "Checklist Pro",
+        "category": "Valor Guardable",
+        "color": "#0F172A",
+        "title": "3 pasos antes de darle a publicar",
+        "prompt_idea": "Resume en 3 puntos rápidos cómo revisar título, legibilidad y cierre de tu publicación.",
+        "action_route": "/studio",
+    },
+]
+
+ROULETTE_STYLES = """
+<style>
+  .roulette-stage-card {
+    background: linear-gradient(155deg, #0B1120 0%, #111827 55%, #1E293B 100%);
+    color: #FFFFFF;
+    border-radius: 22px;
+    padding: 18px;
+    box-shadow: 0 16px 36px rgba(17, 24, 39, 0.22);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .roulette-stage-card h1,
+  .roulette-stage-card h2 {
+    color: #FFFFFF;
+  }
+
+  .roulette-stage-card p {
+    color: #CBD5E1;
+  }
+
+  .wheel-wrapper {
+    position: relative;
+    width: 236px;
+    height: 236px;
+    margin: 18px auto 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .wheel-pointer {
+    position: absolute;
+    top: -10px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 0;
+    height: 0;
+    border-left: 12px solid transparent;
+    border-right: 12px solid transparent;
+    border-top: 22px solid #FACC15;
+    filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.45));
+    z-index: 5;
+  }
+
+  .wheel-disc {
+    width: 224px;
+    height: 224px;
+    border-radius: 50%;
+    background: conic-gradient(
+      #0052CC 0deg 60deg,
+      #D92D20 60deg 120deg,
+      #111827 120deg 180deg,
+      #2563EB 180deg 240deg,
+      #EF4444 240deg 300deg,
+      #0F172A 300deg 360deg
+    );
+    border: 5px solid #FFFFFF;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45), inset 0 0 18px rgba(255, 255, 255, 0.2);
+    position: relative;
+    transition: transform 3.2s cubic-bezier(0.14, 0.88, 0.22, 1);
+  }
+
+  .wheel-hub {
+    position: absolute;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: #FFFFFF;
+    color: var(--text-main);
+    border: 4px solid #FACC15;
+    font-size: 0.72rem;
+    font-weight: 900;
+    letter-spacing: 0.4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+    z-index: 4;
+    cursor: pointer;
+  }
+
+  .wheel-slice-tag {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform-origin: 0 0;
+    font-size: 0.65rem;
+    font-weight: 800;
+    color: #FFFFFF;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+    pointer-events: none;
+    white-space: nowrap;
+  }
+
+  .spin-result-box {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 16px;
+    padding: 14px;
+    margin-top: 12px;
+  }
+
+  .spin-history-item {
+    background: #F9FAFB;
+    border: 1px solid var(--border-soft);
+    border-left: 4px solid var(--accent-red);
+    border-radius: 14px;
+    padding: 12px;
+    margin-top: 10px;
+  }
+</style>
+"""
+
+ROULETTE_TEMPLATE = """
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Ruleta Creativa | C-PRE Marketing</title>
+  """ + BASE_STYLES + AUTH_STYLES + HOME_STYLES + ROULETTE_STYLES + """
+</head>
+<body>
+  <div class="spark yellow"></div>
+  <div class="spark blue"></div>
+  <div class="spark red"></div>
+
+  <header class="top-header">
+    <div class="brand-title">C-PRE <span>MARKETING</span></div>
+    <form class="search-box" action="/search" method="get">
+      <input type="search" name="q" placeholder="Buscar..." aria-label="Buscar">
+    </form>
+  </header>
+
+  <main class="main-stage">
+    <section class="roulette-stage-card">
+      <div class="badge-row">
+        <span class="pill-blue">ETAPA 6 · RULETA</span>
+        <span class="pill-red">GENERADOR DE RETOS</span>
+      </div>
+      <h1>Ruleta Creativa C-PRE</h1>
+      <p>Gira para desbloquear un ángulo de contenido, un gancho o un reto práctico para publicar hoy.</p>
+
+      <div class="wheel-wrapper">
+        <div class="wheel-pointer"></div>
+        <div id="cpreWheelDisc" class="wheel-disc" style="transform: rotate({{ initial_deg }}deg);">
+          {% for seg in segments %}
+            {% set angle = loop.index0 * 60 + 30 %}
+            <span class="wheel-slice-tag" style="transform: rotate({{ angle - 90 }}deg) translate(46px, -6px);">
+              {{ seg.label }}
+            </span>
+          {% endfor %}
+        </div>
+        <button type="button" class="wheel-hub" onclick="triggerRouletteSpin()">GIRAR</button>
+      </div>
+
+      <form id="rouletteSpinForm" action="/roulette/spin" method="post">
+        <input id="inputSpinDeg" type="hidden" name="spin_deg" value="{{ initial_deg }}">
+        <input id="inputSegmentId" type="hidden" name="segment_id" value="{{ latest_spin.id }}">
+        <button type="submit" class="btn-primary" style="margin-top:8px;">Girar ruleta y guardar reto</button>
+      </form>
+
+      <div id="rouletteLiveResult" class="spin-result-box">
+        <div class="badge-row" style="margin-bottom:6px;">
+          <span id="resCategoryBadge" class="pill-blue">{{ latest_spin.category }}</span>
+          <span id="resLabelBadge" class="pill-red">{{ latest_spin.label }}</span>
+        </div>
+        <h2 id="resTitleText">{{ latest_spin.title }}</h2>
+        <p id="resIdeaText" style="margin-top:4px; font-size:0.86rem;">{{ latest_spin.prompt_idea }}</p>
+        <div style="margin-top:10px;">
+          <a id="resActionLink" href="{{ latest_spin.action_route }}" style="color:#FACC15; font-weight:800; text-decoration:none; font-size:0.84rem;">
+            Llevar esta idea al módulo →
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <section class="floating-panel">
+      <div class="badge-row">
+        <span class="pill-blue">HISTORIAL DE GIROS</span>
+        <span class="pill-red">{{ history|length }} REGISTRO(S)</span>
+      </div>
+      <h2>Últimos retos obtenidos</h2>
+      {% for item in history %}
+        <article class="spin-history-item">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px;">
+            <strong style="font-size:0.9rem; color:var(--text-main);">{{ item.label }} · {{ item.category }}</strong>
+            <span class="pill-blue">{{ item.spun_at_short }}</span>
+          </div>
+          <p style="font-size:0.84rem; color:var(--text-main); font-weight:600;">{{ item.title }}</p>
+          <p style="font-size:0.8rem; margin-top:3px;">{{ item.prompt_idea }}</p>
+        </article>
+      {% else %}
+        <p style="margin-top:8px;">Todavía no has guardado giros en esta sesión. ¡Gira la ruleta arriba!</p>
+      {% endfor %}
+    </section>
+  </main>
+
+  <nav class="bottom-dock">
+    <a href="/home" class="dock-btn"><span>Inicio</span></a>
+    <a href="/roulette" class="dock-btn active"><span>Ruleta</span></a>
+    <a href="/studio" class="dock-btn"><span>Estudio</span></a>
+    <a href="/profe-web" class="dock-btn"><span>Profe Web</span></a>
+    <a href="/profile" class="dock-btn"><span>Perfil</span></a>
+  </nav>
+
+  <script>
+    (function() {
+      const SEGMENTS = [
+        {% for seg in segments %}
+        {
+          id: "{{ seg.id }}",
+          label: "{{ seg.label }}",
+          category: "{{ seg.category }}",
+          title: "{{ seg.title|e }}",
+          prompt_idea: "{{ seg.prompt_idea|e }}",
+          action_route: "{{ seg.action_route }}"
+        }{{ ',' if not loop.last else '' }}
+        {% endfor %}
+      ];
+      let currentDeg = {{ initial_deg }};
+      let isSpinning = false;
+
+      window.triggerRouletteSpin = function() {
+        if (isSpinning || !SEGMENTS.length) return;
+        isSpinning = true;
+
+        const sliceSize = 360 / SEGMENTS.length;
+        const chosenIdx = Math.floor(Math.random() * SEGMENTS.length);
+        const chosen = SEGMENTS[chosenIdx];
+        const extraTurns = 5 * 360;
+        const targetSliceCenter = chosenIdx * sliceSize + sliceSize / 2;
+        const normalizedCurrent = ((currentDeg % 360) + 360) % 360;
+        const deltaToCenter = ((360 - targetSliceCenter - normalizedCurrent) % 360 + 360) % 360;
+        currentDeg = currentDeg + extraTurns + deltaToCenter;
+
+        const wheel = document.getElementById("cpreWheelDisc");
+        if (wheel) {
+          wheel.style.transform = "rotate(" + currentDeg + "deg)";
+        }
+
+        document.getElementById("inputSpinDeg").value = currentDeg;
+        document.getElementById("inputSegmentId").value = chosen.id;
+
+        setTimeout(function() {
+          document.getElementById("resCategoryBadge").textContent = chosen.category;
+          document.getElementById("resLabelBadge").textContent = chosen.label;
+          document.getElementById("resTitleText").textContent = chosen.title;
+          document.getElementById("resIdeaText").textContent = chosen.prompt_idea;
+          document.getElementById("resActionLink").href = chosen.action_route;
+          isSpinning = false;
+        }, 3200);
+      };
+    })();
+  </script>
+</body>
+</html>
+"""
+
+
+def _get_segment_by_id(seg_id: str) -> dict:
+    for item in ROULETTE_SEGMENTS:
+        if item["id"] == seg_id:
+            return item
+    return random.choice(ROULETTE_SEGMENTS)
+
+
+@app.get("/roulette")
+def roulette_hub():
+    if not has_accepted_terms():
+        return redirect(url_for("entry_point"))
+    user = get_active_session_user()
+    if not user:
+        return redirect(url_for("auth_hub", msg="Inicia sesión para girar la Ruleta Creativa."))
+
+    user_history = APP_STATE.setdefault("roulette_history", {}).setdefault(user["username"], [])
+    latest = user_history[0] if user_history else ROULETTE_SEGMENTS[0]
+    initial_deg = int(latest.get("spin_deg", 0))
+
+    return render_template_string(
+        ROULETTE_TEMPLATE,
+        segments=ROULETTE_SEGMENTS,
+        latest_spin=latest,
+        initial_deg=initial_deg,
+        history=user_history[:12],
+    )
+
+
+@app.post("/roulette/spin")
+def roulette_save_spin():
+    if not has_accepted_terms():
+        return redirect(url_for("entry_point"))
+    user = get_active_session_user()
+    if not user:
+        return redirect(url_for("auth_hub"))
+
+    seg_id = (request.form.get("segment_id") or "").strip()
+    try:
+        spin_deg = int(request.form.get("spin_deg") or "0")
+    except ValueError:
+        spin_deg = 0
+
+    chosen = _get_segment_by_id(seg_id)
+    now_dt = datetime.now(timezone.utc)
+    record = {
+        "id": chosen["id"],
+        "label": chosen["label"],
+        "category": chosen["category"],
+        "title": chosen["title"],
+        "prompt_idea": chosen["prompt_idea"],
+        "action_route": chosen["action_route"],
+        "spin_deg": spin_deg,
+        "spun_at_short": now_dt.strftime("%H:%M"),
+        "spun_at_iso": now_dt.isoformat(),
+    }
+
+    user_history = APP_STATE.setdefault("roulette_history", {}).setdefault(user["username"], [])
+    user_history.insert(0, record)
+    APP_STATE["roulette_history"][user["username"]] = user_history[:25]
+
+    return redirect(url_for("roulette_hub"))
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
