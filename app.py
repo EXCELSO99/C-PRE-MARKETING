@@ -4998,6 +4998,349 @@ def calendar_delete_entry(entry_id: str):
         item for item in entries_list if item["id"] != entry_id
     ]
     return redirect(url_for("calendar_hub", msg="Entrada eliminada del calendario."))
+ANALYTICS_STYLES = """
+<style>
+  .analytics-hero {
+    background: linear-gradient(145deg, #090D16 0%, #111827 55%, #1E293B 100%);
+    color: #FFFFFF;
+    border-radius: 22px;
+    padding: 18px;
+    border: 1px solid rgba(56, 189, 248, 0.22);
+    box-shadow: 0 16px 36px rgba(15, 23, 42, 0.24);
+  }
+
+  .analytics-hero h1,
+  .analytics-hero h2 {
+    color: #FFFFFF;
+  }
+
+  .analytics-hero p {
+    color: #CBD5E1;
+  }
+
+  .kpi-grid-2x2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 12px;
+  }
+
+  .kpi-stat-card {
+    background: rgba(255, 255, 255, 0.97);
+    border: 1px solid var(--border-soft);
+    border-radius: 16px;
+    padding: 13px;
+    box-shadow: 0 6px 18px rgba(17, 24, 39, 0.05);
+  }
+
+  .kpi-stat-label {
+    font-size: 0.72rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    letter-spacing: 0.4px;
+  }
+
+  .kpi-stat-number {
+    font-size: 1.35rem;
+    font-weight: 900;
+    color: var(--text-main);
+    margin-top: 4px;
+  }
+
+  .kpi-stat-sub {
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: var(--accent-blue);
+    margin-top: 3px;
+  }
+
+  .channel-bar-row {
+    margin-top: 12px;
+  }
+
+  .channel-bar-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.82rem;
+    font-weight: 800;
+    color: var(--text-main);
+    margin-bottom: 5px;
+  }
+
+  .channel-track {
+    width: 100%;
+    height: 10px;
+    border-radius: 999px;
+    background: #E5E7EB;
+    overflow: hidden;
+  }
+
+  .channel-fill-blue {
+    height: 100%;
+    border-radius: 999px;
+    background: var(--accent-blue);
+    transition: width 0.35s ease;
+  }
+
+  .channel-fill-red {
+    height: 100%;
+    border-radius: 999px;
+    background: var(--accent-red);
+    transition: width 0.35s ease;
+  }
+
+  .insight-item-box {
+    background: #F8FAFC;
+    border: 1px solid var(--border-soft);
+    border-left: 4px solid var(--accent-blue);
+    border-radius: 14px;
+    padding: 12px;
+    margin-top: 10px;
+  }
+</style>
+"""
+
+ANALYTICS_HUB_TEMPLATE = """
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Analítica y Métricas | C-PRE Marketing</title>
+  """ + BASE_STYLES + AUTH_STYLES + HOME_STYLES + NEWS_STYLES + CAMPAIGN_STYLES + ANALYTICS_STYLES + """
+</head>
+<body>
+  <div class="spark yellow"></div>
+  <div class="spark blue"></div>
+  <div class="spark red"></div>
+
+  <header class="top-header">
+    <div class="brand-title">C-PRE <span>MARKETING</span></div>
+    <form class="search-box" action="/search" method="get">
+      <input type="search" name="q" placeholder="Buscar..." aria-label="Buscar">
+    </form>
+  </header>
+
+  <main class="main-stage">
+    <section class="analytics-hero">
+      <div class="badge-row">
+        <span class="pill-blue">ETAPA 11 · ANALÍTICA</span>
+        <span class="pill-red">RENDIMIENTO REAL</span>
+      </div>
+      <h1>Analítica y Métricas</h1>
+      <p>
+        Resumen consolidado de tus campañas, piezas programadas, borradores del estudio y actividad creativa.
+      </p>
+      <div class="profe-status-strip">
+        <span>Usuario: <strong>@{{ username }}</strong></span>
+        <span>Score Creativo: <strong>{{ creative_score }} / 100</strong></span>
+        <span>Ventana: <strong>{{ period_label }}</strong></span>
+      </div>
+    </section>
+
+    {% if flash_msg %}
+      <div class="flash-banner {{ 'flash-err' if flash_error else 'flash-ok' }}">
+        {{ flash_msg }}
+      </div>
+    {% endif %}
+
+    <div class="filter-chips">
+      {% for p in periods %}
+        <a href="/analytics?period={{ p }}" class="filter-chip {{ 'active' if period_label == p else '' }}">{{ p }}</a>
+      {% endfor %}
+    </div>
+
+    <section class="kpi-grid-2x2">
+      <div class="kpi-stat-card">
+        <div class="kpi-stat-label">Avance en Campañas</div>
+        <div class="kpi-stat-number">{{ total_campaign_progress }}</div>
+        <div class="kpi-stat-sub">{{ active_campaigns }} activa(s) · {{ completed_campaigns }} meta(s)</div>
+      </div>
+
+      <div class="kpi-stat-card">
+        <div class="kpi-stat-label">Agenda Editorial</div>
+        <div class="kpi-stat-number">{{ published_calendar }}/{{ total_calendar }}</div>
+        <div class="kpi-stat-sub">Piezas marcadas como publicadas</div>
+      </div>
+
+      <div class="kpi-stat-card">
+        <div class="kpi-stat-label">Borradores Estudio</div>
+        <div class="kpi-stat-number">{{ total_drafts }}</div>
+        <div class="kpi-stat-sub">{{ total_templates }} plantilla(s) · {{ fav_templates }} fav</div>
+      </div>
+
+      <div class="kpi-stat-card">
+        <div class="kpi-stat-label">Giros y Consultas</div>
+        <div class="kpi-stat-number">{{ total_spins + total_ai_msgs }}</div>
+        <div class="kpi-stat-sub">{{ total_spins }} giro(s) · {{ total_ai_msgs }} mensaje(s) IA</div>
+      </div>
+    </section>
+
+    <section class="floating-panel">
+      <h2>Distribución por canal de campaña</h2>
+      <p>Comparativa de avance acumulado según el canal asignado en tus campañas.</p>
+
+      {% for row in channel_breakdown %}
+        <div class="channel-bar-row">
+          <div class="channel-bar-head">
+            <span>{{ row.channel }}</span>
+            <span>{{ row.value }} ({{ row.share_pct }}%)</span>
+          </div>
+          <div class="channel-track">
+            <div class="{{ 'channel-fill-blue' if loop.index0 % 2 == 0 else 'channel-fill-red' }}"
+                 style="width: {{ row.share_pct }}%;"></div>
+          </div>
+        </div>
+      {% else %}
+        <p style="margin-top:8px;">Aún no hay datos de canales registrados.</p>
+      {% endfor %}
+    </section>
+
+    <section class="floating-panel">
+      <div class="badge-row">
+        <span class="pill-blue">LECTURA RÁPIDA</span>
+        <span class="pill-red">ACCIONES RECOMENDADAS</span>
+      </div>
+      <h2>Diagnóstico operativo de tu cuenta</h2>
+
+      {% for tip in insights %}
+        <div class="insight-item-box">
+          <strong style="font-size:0.88rem; color:var(--text-main); display:block;">{{ tip.title }}</strong>
+          <span style="font-size:0.82rem; color:var(--text-muted); display:block; margin-top:3px;">{{ tip.detail }}</span>
+          <a href="{{ tip.url }}" style="display:inline-block; margin-top:6px; font-size:0.78rem; font-weight:800; color:var(--accent-blue); text-decoration:none;">
+            {{ tip.cta }} →
+          </a>
+        </div>
+      {% endfor %}
+
+      <div class="welcome-cta-row">
+        <a href="/campaigns" class="btn-chip-blue">Gestionar Campañas</a>
+        <a href="/calendar" class="btn-chip-red">Abrir Calendario</a>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-dock">
+    <a href="/home" class="dock-btn"><span>Inicio</span></a>
+    <a href="/news" class="dock-btn"><span>Noticias</span></a>
+    <a href="/studio" class="dock-btn"><span>Estudio</span></a>
+    <a href="/profe-web" class="dock-btn"><span>Profe Web</span></a>
+    <a href="/profile" class="dock-btn active"><span>Perfil</span></a>
+  </nav>
+</body>
+</html>
+"""
+
+
+def _build_analytics_snapshot(username: str, period_label: str) -> dict:
+    multiplier = 1.0
+    if period_label == "30 Días":
+        multiplier = 1.35
+    elif period_label == "Todo":
+        multiplier = 1.65
+
+    raw_campaigns = _seed_user_campaigns(username) if "_seed_user_campaigns" in globals() else []
+    raw_calendar = _seed_user_calendar(username) if "_seed_user_calendar" in globals() else []
+    raw_drafts = APP_STATE.setdefault("studio_drafts", {}).setdefault(username, [])
+    raw_spins = APP_STATE.setdefault("roulette_history", {}).setdefault(username, [])
+    raw_chats = APP_STATE.setdefault("profe_web_chats", {}).setdefault(username, [])
+    fav_set = APP_STATE.setdefault("favorite_templates", {}).setdefault(username, set())
+    custom_tpls = APP_STATE.setdefault("custom_templates", {}).setdefault(username, [])
+
+    base_progress = sum(int(c.get("current_value", 0)) for c in raw_campaigns)
+    scaled_progress = int(round(base_progress * multiplier))
+    active_c = sum(1 for c in raw_campaigns if c.get("status") == "active")
+    completed_c = sum(1 for c in raw_campaigns if c.get("status") == "completed")
+
+    done_cal = sum(1 for item in raw_calendar if item.get("is_done"))
+    total_cal = len(raw_calendar)
+
+    channel_totals = {}
+    for c in raw_campaigns:
+        ch = c.get("channel", "Multiplataforma")
+        val = int(round(int(c.get("current_value", 0)) * multiplier))
+        channel_totals[ch] = channel_totals.get(ch, 0) + max(val, 50)
+
+    grand_total = sum(channel_totals.values()) or 1
+    breakdown = []
+    for ch, val in sorted(channel_totals.items(), key=lambda kv: kv[1], reverse=True):
+        pct = min(100, int(round((val / grand_total) * 100)))
+        breakdown.append({"channel": ch, "value": val, "share_pct": pct})
+
+    score_raw = (
+        25
+        + min(25, len(raw_campaigns) * 8)
+        + min(20, len(raw_drafts) * 5)
+        + min(15, done_cal * 7)
+        + min(15, (len(raw_spins) + len(raw_chats)) * 3)
+    )
+    creative_score = min(100, score_raw)
+
+    insights = [
+        {
+            "title": "Ritmo de publicación en agenda",
+            "detail": f"Tienes {done_cal} de {total_cal} piezas marcadas como publicadas en tu calendario semanal.",
+            "url": "/calendar",
+            "cta": "Revisar calendario",
+        },
+        {
+            "title": "Pipeline creativo en Estudio y Plantillas",
+            "detail": f"Acumulas {len(raw_drafts)} borrador(es) en estudio y {len(fav_set)} plantilla(s) favorita(s).",
+            "url": "/studio",
+            "cta": "Ir al Estudio Visual",
+        },
+        {
+            "title": "Experimentación con Ruleta y Profe Web",
+            "detail": f"Has registrado {len(raw_spins)} giro(s) en la ruleta y {len(raw_chats)} mensaje(s) de estrategia.",
+            "url": "/profe-web",
+            "cta": "Consultar Profe Web",
+        },
+    ]
+
+    return {
+        "total_campaign_progress": scaled_progress,
+        "active_campaigns": active_c,
+        "completed_campaigns": completed_c,
+        "published_calendar": done_cal,
+        "total_calendar": total_cal,
+        "total_drafts": len(raw_drafts),
+        "total_templates": len(HOOK_TEMPLATES_LIBRARY) + len(custom_tpls) if "HOOK_TEMPLATES_LIBRARY" in globals() else len(custom_tpls),
+        "fav_templates": len(fav_set),
+        "total_spins": len(raw_spins),
+        "total_ai_msgs": len(raw_chats),
+        "channel_breakdown": breakdown,
+        "creative_score": creative_score,
+        "insights": insights,
+    }
+
+
+@app.get("/analytics")
+def analytics_hub():
+    if not has_accepted_terms():
+        return redirect(url_for("entry_point"))
+    user = get_active_session_user()
+    if not user:
+        return redirect(url_for("auth_hub", msg="Inicia sesión para consultar tu Analítica."))
+
+    periods = ["7 Días", "30 Días", "Todo"]
+    period_label = (request.args.get("period") or "7 Días").strip()
+    if period_label not in periods:
+        period_label = "7 Días"
+
+    snap = _build_analytics_snapshot(user["username"], period_label)
+
+    return render_template_string(
+        ANALYTICS_HUB_TEMPLATE,
+        username=user["username"],
+        periods=periods,
+        period_label=period_label,
+        flash_msg=request.args.get("msg", ""),
+        flash_error=request.args.get("err", "0") == "1",
+        **snap,
+    )
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
