@@ -10344,6 +10344,858 @@ def doc_editor_load_preset(preset_id: str):
     doc["blocks"] = new_blocks[:35]
 
     return redirect(url_for("doc_editor_hub", msg=f"Estructura '{chosen['title']}' cargada en la hoja."))
+from flask import jsonify
+
+MASTER_STAGE_BLUEPRINT_V2 = [
+    {"stage": 1, "name": "Núcleo y Privacidad", "route": "/", "tier": "Base", "module_key": "core"},
+    {"stage": 2, "name": "Acceso Federado 3D", "route": "/auth", "tier": "Base", "module_key": "auth"},
+    {"stage": 3, "name": "Inicio y Buscador", "route": "/home", "tier": "Base", "module_key": "home"},
+    {"stage": 4, "name": "Radar de Noticias 3.5h", "route": "/news", "tier": "Base", "module_key": "news"},
+    {"stage": 5, "name": "Estudio Visual", "route": "/studio", "tier": "Base", "module_key": "studio"},
+    {"stage": 6, "name": "Ruleta Creativa", "route": "/roulette", "tier": "Base", "module_key": "roulette"},
+    {"stage": 7, "name": "Profe Web IA", "route": "/profe-web", "tier": "Base", "module_key": "profe_web"},
+    {"stage": 8, "name": "Gestor de Campañas", "route": "/campaigns", "tier": "Base", "module_key": "campaigns"},
+    {"stage": 9, "name": "Plantillas y Ganchos", "route": "/templates", "tier": "Base", "module_key": "templates"},
+    {"stage": 10, "name": "Calendario Editorial", "route": "/calendar", "tier": "Base", "module_key": "calendar"},
+    {"stage": 11, "name": "Analítica y Métricas", "route": "/analytics", "tier": "Base", "module_key": "analytics"},
+    {"stage": 12, "name": "Perfil y Portafolio", "route": "/profile", "tier": "Base", "module_key": "profile"},
+    {"stage": 13, "name": "Ajustes y Preferencias", "route": "/settings", "tier": "Base", "module_key": "settings"},
+    {"stage": 14, "name": "Exportación y Respaldo", "route": "/export", "tier": "Base", "module_key": "export"},
+    {"stage": 15, "name": "Centro de Ayuda y Diagnóstico", "route": "/help", "tier": "Base", "module_key": "help"},
+    {"stage": 16, "name": "Atmósfera, Giro y Sonido", "route": "/atmosphere", "tier": "Pro", "module_key": "atmosphere"},
+    {"stage": 17, "name": "Workspace y Entregas Pro", "route": "/workspace", "tier": "Pro", "module_key": "workspace"},
+    {"stage": 18, "name": "Editor de Capas y Formatos", "route": "/studio-layers", "tier": "Pro", "module_key": "layers"},
+    {"stage": 19, "name": "Editor de Guiones y Redacción", "route": "/doc-editor", "tier": "Pro", "module_key": "doc_editor"},
+    {"stage": 20, "name": "Cierre Maestro y Auditoría", "route": "/master-launch", "tier": "Pro", "module_key": "master"},
+]
+
+LAUNCH_READINESS_CHECKLIST_V2 = [
+    {
+        "id": "chk-flow",
+        "code": "AUD-01",
+        "weight": 20,
+        "title": "Flujo completo de acceso, privacidad y sesión",
+        "detail": "Términos, pantalla de entrada, autenticación federada y guardas de sesión conectados sin bloqueos.",
+    },
+    {
+        "id": "chk-creation",
+        "code": "AUD-02",
+        "weight": 20,
+        "title": "Cadena creativa de principio a fin",
+        "detail": "Ruleta, Plantillas, Profe Web, Editor de Guiones, Capas y Estudio Visual integrados con borradores.",
+    },
+    {
+        "id": "chk-planning",
+        "code": "AUD-03",
+        "weight": 20,
+        "title": "Planificación, métricas, respaldo y portabilidad",
+        "detail": "Campañas, Calendario Editorial, Analítica, Exportación JSON/TXT, Snapshots y Ayuda operativos.",
+    },
+    {
+        "id": "chk-atmosphere",
+        "code": "AUD-04",
+        "weight": 20,
+        "title": "Bienvenida animada, giros, clics e instrumental",
+        "detail": "Anillos giratorios, sonidos en botones, base instrumental sintetizada y control flotante activos.",
+    },
+    {
+        "id": "chk-workspace",
+        "code": "AUD-05",
+        "weight": 20,
+        "title": "Workspace Pro, vista de capas y hoja de redacción",
+        "detail": "Cajón de inspección, relación de aspecto, filtros, cabezal de tiempo, contador y modo enfoque listos.",
+    },
+]
+
+RELEASE_NOTES_20_STAGES = [
+    {
+        "version": "v20.0 · CORE & ACCESS",
+        "title": "Etapas 1–3: Privacidad, Acceso 3D e Inicio",
+        "note": "Base de sesión, acceso con proveedores, carrusel, filtros y buscador global.",
+    },
+    {
+        "version": "v20.1 · RADAR & STUDIO",
+        "title": "Etapas 4–7: Radar 3.5h, Estudio, Ruleta y Profe Web",
+        "note": "Ciclo rotativo cada 3.5 horas, composición visual, ruleta de ideas y asistencia estratégica.",
+    },
+    {
+        "version": "v20.2 · OPS & METRICS",
+        "title": "Etapas 8–15: Campañas, Plantillas, Calendario, Analítica y Respaldo",
+        "note": "Seguimiento de metas, biblioteca de ganchos, agenda semanal, score creativo, JSON/TXT y diagnóstico.",
+    },
+    {
+        "version": "v20.3 · MOTION & PRO SUITE",
+        "title": "Etapas 16–20: Atmósfera, Workspace, Capas, Guion y Cierre Maestro",
+        "note": "Welcome orbital, sonidos de clic, música ambiental, tablero de entregas, capas, hoja limpia y auditoría.",
+    },
+]
+
+MASTER_STAGE20_FINALE_STYLES = """
+<style>
+  .finale-mega-hero {
+    background: linear-gradient(148deg, #040711 0%, #0A1020 45%, #0052CC 86%, #D92D20 122%);
+    color: #FFFFFF;
+    border-radius: 28px;
+    padding: 22px 20px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    box-shadow: 0 26px 60px rgba(2, 6, 23, 0.5);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .finale-mega-hero::before {
+    content: "";
+    position: absolute;
+    width: 210px;
+    height: 210px;
+    right: -52px;
+    bottom: -52px;
+    border-radius: 50%;
+    border: 2px dashed rgba(250, 204, 21, 0.42);
+    animation: cpreSpinCW 15s linear infinite;
+    pointer-events: none;
+  }
+
+  .finale-mega-hero::after {
+    content: "";
+    position: absolute;
+    width: 120px;
+    height: 120px;
+    left: -34px;
+    top: -34px;
+    border-radius: 50%;
+    border: 2px solid rgba(56, 189, 248, 0.26);
+    animation: cpreSpinCCW 11s linear infinite;
+    pointer-events: none;
+  }
+
+  .finale-mega-hero h1,
+  .finale-mega-hero h2 {
+    color: #FFFFFF;
+    position: relative;
+    z-index: 2;
+  }
+
+  .finale-mega-hero p {
+    color: #E2E8F0;
+    position: relative;
+    z-index: 2;
+  }
+
+  .finale-crest-box {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-top: 14px;
+    padding: 14px;
+    border-radius: 18px;
+    background: rgba(5, 8, 17, 0.62);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    position: relative;
+    z-index: 2;
+  }
+
+  .finale-rotor-assembly {
+    position: relative;
+    width: 72px;
+    height: 72px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .finale-ring-a {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 2.5px dashed #38BDF8;
+    animation: cpreSpinCW 6s linear infinite;
+  }
+
+  .finale-ring-b {
+    position: absolute;
+    inset: 10px;
+    border-radius: 50%;
+    border: 2.5px solid rgba(239, 68, 68, 0.72);
+    border-top-color: #FACC15;
+    animation: cpreSpinCCW 3.8s linear infinite;
+  }
+
+  .finale-ring-core {
+    position: relative;
+    z-index: 2;
+    font-size: 0.82rem;
+    font-weight: 900;
+    color: #FFFFFF;
+  }
+
+  .finale-readiness-meter {
+    width: 100%;
+    height: 11px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.14);
+    overflow: hidden;
+    margin-top: 12px;
+    position: relative;
+    z-index: 2;
+  }
+
+  .finale-readiness-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #38BDF8 0%, #FACC15 55%, #EF4444 100%);
+    transition: width 0.35s ease;
+  }
+
+  .finale-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 12px;
+  }
+
+  .finale-kpi-card {
+    background: #FFFFFF;
+    border: 1px solid var(--border-soft);
+    border-radius: 18px;
+    padding: 14px;
+    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.06);
+    transition: transform 0.22s ease, box-shadow 0.22s ease;
+  }
+
+  .finale-kpi-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 14px 30px rgba(15, 23, 42, 0.11);
+  }
+
+  .finale-kpi-label {
+    font-size: 0.7rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    letter-spacing: 0.35px;
+  }
+
+  .finale-kpi-val {
+    font-size: 1.38rem;
+    font-weight: 900;
+    color: var(--text-main);
+    margin-top: 3px;
+  }
+
+  .finale-kpi-sub {
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: var(--accent-blue);
+    margin-top: 2px;
+  }
+
+  .finale-stage-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .finale-stage-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: #F8FAFC;
+    border: 1px solid var(--border-soft);
+    transition: transform 0.2s ease, border-color 0.2s ease;
+  }
+
+  .finale-stage-row:hover {
+    transform: translateX(2px);
+    border-color: var(--accent-blue);
+  }
+
+  .finale-stage-pill {
+    min-width: 34px;
+    height: 26px;
+    border-radius: 999px;
+    background: #0F172A;
+    color: #FFFFFF;
+    font-size: 0.74rem;
+    font-weight: 900;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .finale-status-badge {
+    font-size: 0.69rem;
+    font-weight: 800;
+    padding: 4px 9px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  .finale-ok {
+    background: rgba(16, 185, 129, 0.14);
+    color: #065F46;
+  }
+
+  .finale-warn {
+    background: rgba(217, 45, 32, 0.12);
+    color: var(--accent-red);
+  }
+
+  .finale-check-card {
+    background: #F8FAFC;
+    border: 1px solid var(--border-soft);
+    border-left: 4px solid var(--accent-blue);
+    border-radius: 15px;
+    padding: 13px 14px;
+    margin-top: 10px;
+  }
+
+  .finale-check-card.ok {
+    border-left-color: #10B981;
+  }
+
+  .finale-release-card {
+    background: #F0F6FF;
+    border: 1px solid rgba(0, 82, 204, 0.18);
+    border-left: 4px solid var(--accent-blue);
+    border-radius: 15px;
+    padding: 12px 14px;
+    margin-top: 10px;
+  }
+
+  .finale-console-pre {
+    background: #050811;
+    color: #E2E8F0;
+    border-radius: 16px;
+    padding: 14px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.75rem;
+    line-height: 1.54;
+    max-height: 280px;
+    overflow: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+    border: 1px solid rgba(56, 189, 248, 0.3);
+    margin-top: 10px;
+  }
+
+  .finale-jump-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+    margin-top: 12px;
+  }
+
+  .finale-jump-tile {
+    text-decoration: none;
+    background: #F8FAFC;
+    border: 1px solid var(--border-soft);
+    border-radius: 15px;
+    padding: 12px;
+    color: var(--text-main);
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    transition: transform 0.2s ease, border-color 0.2s ease;
+  }
+
+  .finale-jump-tile:hover {
+    transform: translateY(-2px);
+    border-color: var(--accent-blue);
+  }
+</style>
+"""
+
+MASTER_STAGE20_FINALE_TEMPLATE = """
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Cierre Maestro 20 Etapas | C-PRE Marketing</title>
+  """ + BASE_STYLES + AUTH_STYLES + HOME_STYLES + NEWS_STYLES + CAMPAIGN_STYLES + STAGE16_STYLES + WORKSPACE_STYLES + MASTER_STAGE20_FINALE_STYLES + """
+</head>
+<body data-sound-enabled="{{ '1' if stage16_cfg.click_sound else '0' }}"
+      data-music-enabled="{{ '1' if stage16_cfg.ambient_music else '0' }}"
+      data-track-id="{{ stage16_cfg.track_id }}"
+      data-volume="{{ stage16_cfg.volume_pct }}">
+  <div class="spark yellow"></div>
+  <div class="spark blue"></div>
+  <div class="spark red"></div>
+
+  <header class="top-header">
+    <div class="brand-title">C-PRE <span>MARKETING</span></div>
+    <form class="search-box" action="/search" method="get">
+      <input type="search" name="q" placeholder="Buscar..." aria-label="Buscar">
+    </form>
+  </header>
+
+  <main class="main-stage">
+    <section class="finale-mega-hero">
+      <div class="badge-row">
+        <span class="pill-blue">ETAPA 20 · CIERRE MAESTRO</span>
+        <span class="pill-red">SUITE COMPLETA 20/20</span>
+      </div>
+      <h1>Cierre Maestro y Auditoría Total</h1>
+      <p>
+        Verificación completa de la arquitectura de 20 etapas de C-PRE Marketing: rutas registradas, telemetría de usuario, checks de cierre, notas de versión y consola de auditoría.
+      </p>
+
+      <div class="finale-crest-box">
+        <div class="finale-rotor-assembly">
+          <div class="finale-ring-a"></div>
+          <div class="finale-ring-b"></div>
+          <div class="finale-ring-core">20/20</div>
+        </div>
+        <div>
+          <div style="font-size:0.96rem; font-weight:900; color:#FFFFFF;">
+            {{ audit_summary.headline }}
+          </div>
+          <div style="font-size:0.78rem; color:#CBD5E1; margin-top:3px;">
+            {{ audit_summary.subline }}
+          </div>
+        </div>
+      </div>
+
+      <div class="finale-readiness-meter">
+        <div class="finale-readiness-fill" style="width: {{ readiness_pct }}%;"></div>
+      </div>
+
+      <div class="profe-status-strip">
+        <span>Cuenta: <strong>@{{ username }}</strong></span>
+        <span>Rutas: <strong>{{ active_stages_count }}/20</strong></span>
+        <span>Preparación: <strong>{{ readiness_pct }}%</strong></span>
+      </div>
+
+      <div class="welcome-cta-row">
+        <button type="button" class="btn-chip-blue" onclick="cpreOpenWelcomeModal(); cprePlayClickTone('confirm');">
+          Abrir Welcome Animado
+        </button>
+        <a href="/export" class="btn-chip-red">Exportar Respaldo Final →</a>
+      </div>
+    </section>
+
+    {% if flash_msg %}
+      <div class="flash-banner {{ 'flash-err' if flash_error else 'flash-ok' }}">
+        {{ flash_msg }}
+      </div>
+    {% endif %}
+
+    <section class="finale-kpi-grid">
+      <div class="finale-kpi-card">
+        <div class="finale-kpi-label">Etapas Activas</div>
+        <div class="finale-kpi-val">{{ active_stages_count }} / 20</div>
+        <div class="finale-kpi-sub">Cobertura modular completa</div>
+      </div>
+
+      <div class="finale-kpi-card">
+        <div class="finale-kpi-label">Registros de Usuario</div>
+        <div class="finale-kpi-val">{{ total_user_records }}</div>
+        <div class="finale-kpi-sub">Campañas, piezas, agenda y notas</div>
+      </div>
+
+      <div class="finale-kpi-card">
+        <div class="finale-kpi-label">Checks Confirmados</div>
+        <div class="finale-kpi-val">{{ verified_checks_count }} / {{ checklist|length }}</div>
+        <div class="finale-kpi-sub">Auditoría de lanzamiento</div>
+      </div>
+
+      <div class="finale-kpi-card">
+        <div class="finale-kpi-label">Índice Global</div>
+        <div class="finale-kpi-val">{{ readiness_pct }}%</div>
+        <div class="finale-kpi-sub">Estado operativo consolidado</div>
+      </div>
+    </section>
+
+    <section class="floating-panel">
+      <div class="campaign-card-top">
+        <h2 style="margin:0;">Checklist de auditoría de cierre</h2>
+        <form action="/master-launch/run-audit" method="post" style="margin:0;">
+          <button type="submit" class="react-btn saved">Ejecutar auditoría completa</button>
+        </form>
+      </div>
+
+      {% for chk in checklist %}
+        <article class="finale-check-card {{ 'ok' if chk.is_verified else '' }}">
+          <div class="guide-module-top">
+            <strong style="font-size:0.89rem; color:var(--text-main);">{{ chk.code }} · {{ chk.title }}</strong>
+            <span class="finale-status-badge {{ 'finale-ok' if chk.is_verified else 'finale-warn' }}">
+              {{ 'VERIFICADO' if chk.is_verified else 'PENDIENTE' }}
+            </span>
+          </div>
+          <p style="font-size:0.81rem; margin-top:4px;">{{ chk.detail }}</p>
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:8px;">
+            <span style="font-size:0.74rem; font-weight:800; color:var(--accent-blue);">Peso: +{{ chk.weight }} pts</span>
+            <form action="/master-launch/toggle-check/{{ chk.id }}" method="post" style="margin:0;">
+              <button type="submit" class="react-btn">
+                {{ 'Marcar pendiente' if chk.is_verified else '✓ Confirmar check' }}
+              </button>
+            </form>
+          </div>
+        </article>
+      {% endfor %}
+    </section>
+
+    <section class="floating-panel">
+      <h2>Mapa completo de las 20 etapas</h2>
+      <p>Estado de registro de cada ruta dentro de la instancia actual de Flask:</p>
+
+      <div class="finale-stage-list">
+        {% for st in stages_matrix %}
+          <div class="finale-stage-row">
+            <div style="display:flex; align-items:center; gap:9px; min-width:0;">
+              <span class="finale-stage-pill">{{ st.stage }}</span>
+              <div style="min-width:0;">
+                <div style="font-size:0.85rem; font-weight:800; color:var(--text-main);">{{ st.name }}</div>
+                <div style="font-size:0.72rem; color:var(--text-muted); font-weight:700;">{{ st.route }} · {{ st.tier }}</div>
+              </div>
+            </div>
+            <span class="finale-status-badge {{ 'finale-ok' if st.registered else 'finale-warn' }}">
+              {{ 'ACTIVA' if st.registered else 'NO CARGADA' }}
+            </span>
+          </div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="floating-panel">
+      <h2>Arquitectura por bloques de desarrollo</h2>
+      {% for rel in release_notes %}
+        <article class="finale-release-card">
+          <div class="guide-module-top">
+            <strong style="font-size:0.89rem; color:var(--text-main);">{{ rel.title }}</strong>
+            <span class="pill-blue">{{ rel.version }}</span>
+          </div>
+          <p style="font-size:0.81rem; margin-top:4px;">{{ rel.note }}</p>
+        </article>
+      {% endfor %}
+    </section>
+
+    <section class="floating-panel">
+      <h2>Accesos directos de toda la aplicación</h2>
+      <div class="finale-jump-grid">
+        <a href="/home" class="finale-jump-tile">
+          <span class="module-jump-title">Inicio</span>
+          <span class="module-jump-meta">Dashboard y buscador</span>
+        </a>
+        <a href="/news" class="finale-jump-tile">
+          <span class="module-jump-title">Noticias 3.5h</span>
+          <span class="module-jump-meta">Radar rotativo y aportes</span>
+        </a>
+        <a href="/studio" class="finale-jump-tile">
+          <span class="module-jump-title">Estudio Visual</span>
+          <span class="module-jump-meta">Escenas y borradores</span>
+        </a>
+        <a href="/roulette" class="finale-jump-tile">
+          <span class="module-jump-title">Ruleta Creativa</span>
+          <span class="module-jump-meta">Giros e historial</span>
+        </a>
+        <a href="/profe-web" class="finale-jump-tile">
+          <span class="module-jump-title">Profe Web IA</span>
+          <span class="module-jump-meta">Estrategia y guiones</span>
+        </a>
+        <a href="/campaigns" class="finale-jump-tile">
+          <span class="module-jump-title">Campañas</span>
+          <span class="module-jump-meta">Metas y avances</span>
+        </a>
+        <a href="/templates" class="finale-jump-tile">
+          <span class="module-jump-title">Plantillas</span>
+          <span class="module-jump-meta">Ganchos y favoritos</span>
+        </a>
+        <a href="/calendar" class="finale-jump-tile">
+          <span class="module-jump-title">Calendario</span>
+          <span class="module-jump-meta">Agenda semanal</span>
+        </a>
+        <a href="/analytics" class="finale-jump-tile">
+          <span class="module-jump-title">Analítica</span>
+          <span class="module-jump-meta">Score y canales</span>
+        </a>
+        <a href="/settings" class="finale-jump-tile">
+          <span class="module-jump-title">Ajustes</span>
+          <span class="module-jump-meta">Preferencias generales</span>
+        </a>
+        <a href="/atmosphere" class="finale-jump-tile">
+          <span class="module-jump-title">Atmósfera y Audio</span>
+          <span class="module-jump-meta">Welcome, giros y sonido</span>
+        </a>
+        <a href="/workspace" class="finale-jump-tile">
+          <span class="module-jump-title">Workspace Pro</span>
+          <span class="module-jump-meta">Entregables y sprints</span>
+        </a>
+        <a href="/studio-layers" class="finale-jump-tile">
+          <span class="module-jump-title">Editor de Capas</span>
+          <span class="module-jump-meta">Formatos, filtros y tiempos</span>
+        </a>
+        <a href="/doc-editor" class="finale-jump-tile">
+          <span class="module-jump-title">Redacción y Guion</span>
+          <span class="module-jump-meta">Hoja limpia por bloques</span>
+        </a>
+      </div>
+    </section>
+
+    <section class="floating-panel">
+      <div class="campaign-card-top">
+        <h2 style="margin:0;">Consola de auditoría y reporte JSON</h2>
+        <div style="display:flex; gap:6px;">
+          <button type="button" class="react-btn saved" onclick="cpreCopyFinaleReport()">Copiar JSON</button>
+          <button type="button" class="react-btn" onclick="cpreRefreshLiveTelemetry()">Refrescar JSON</button>
+        </div>
+      </div>
+      <pre id="finaleAuditConsole" class="finale-console-pre">{{ audit_report_json }}</pre>
+      <span id="finaleCopyFeedback" style="display:block; margin-top:7px; font-size:0.76rem; font-weight:800; color:var(--accent-blue);"></span>
+    </section>
+
+    <section class="floating-panel">
+      <div class="badge-row">
+        <span class="pill-blue">BITÁCORA DE AUDITORÍAS</span>
+        <span class="pill-red">{{ audit_logs|length }} REGISTRO(S)</span>
+      </div>
+      <h2>Historial de ejecuciones de cierre</h2>
+
+      {% for lg in audit_logs %}
+        <div class="finale-check-card ok" style="border-left-color:var(--accent-blue);">
+          <div class="guide-module-top">
+            <strong style="font-size:0.86rem; color:var(--text-main);">{{ lg.title }}</strong>
+            <span class="pill-blue">{{ lg.time_short }}</span>
+          </div>
+          <p style="font-size:0.8rem; margin-top:3px;">{{ lg.summary }}</p>
+        </div>
+      {% else %}
+        <p style="margin-top:8px;">Pulsa "Ejecutar auditoría completa" arriba para guardar un registro detallado del cierre.</p>
+      {% endfor %}
+    </section>
+  </main>
+
+  <nav class="bottom-dock">
+    <a href="/home" class="dock-btn"><span>Inicio</span></a>
+    <a href="/news" class="dock-btn"><span>Noticias</span></a>
+    <a href="/studio" class="dock-btn"><span>Estudio</span></a>
+    <a href="/profe-web" class="dock-btn"><span>Profe Web</span></a>
+    <a href="/profile" class="dock-btn active"><span>Perfil</span></a>
+  </nav>
+
+  """ + STAGE16_RUNTIME_HTML_AND_JS + """
+
+  <script>
+  (function() {
+    window.cpreCopyFinaleReport = function() {
+      const box = document.getElementById("finaleAuditConsole");
+      const fb = document.getElementById("finaleCopyFeedback");
+      if (!box) return;
+      const txt = box.textContent || "";
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(function() {
+          if (fb) fb.textContent = "Reporte JSON de auditoría copiado al portapapeles.";
+        }).catch(function() {
+          if (fb) fb.textContent = "Selecciona el contenido de la consola y cópialo manualmente.";
+        });
+      } else if (fb) {
+        fb.textContent = "Selecciona el contenido de la consola y cópialo manualmente.";
+      }
+    };
+
+    window.cpreRefreshLiveTelemetry = function() {
+      const box = document.getElementById("finaleAuditConsole");
+      const fb = document.getElementById("finaleCopyFeedback");
+      fetch("/master-launch/telemetry.json")
+        .then(function(res) { return res.json(); })
+        .then(function(data) {
+          if (box) box.textContent = JSON.stringify(data, null, 2);
+          if (fb) fb.textContent = "Telemetría actualizada en tiempo real desde Flask.";
+        })
+        .catch(function() {
+          if (fb) fb.textContent = "No se pudo refrescar la telemetría en este momento.";
+        });
+    };
+  })();
+  </script>
+</body>
+</html>
+"""
+
+
+def _get_or_init_master_checks_v2(username: str) -> dict:
+    store = APP_STATE.setdefault("master_stage20_checks", {})
+    if username not in store:
+        store[username] = {item["id"]: True for item in LAUNCH_READINESS_CHECKLIST_V2}
+    return store[username]
+
+
+def _build_master_audit_payload_v2(username: str, provider_label: str) -> dict:
+    registered_rules = {rule.rule for rule in app.url_map.iter_rules()}
+    matrix = []
+    active_cnt = 0
+    for item in MASTER_STAGE_BLUEPRINT_V2:
+        is_reg = item["route"] in registered_rules
+        if is_reg:
+            active_cnt += 1
+        entry = dict(item)
+        entry["registered"] = is_reg
+        matrix.append(entry)
+
+    checks_map = _get_or_init_master_checks_v2(username)
+    checklist_enriched = []
+    verified_cnt = 0
+    for chk in LAUNCH_READINESS_CHECKLIST_V2:
+        ok = bool(checks_map.get(chk["id"], True))
+        if ok:
+            verified_cnt += 1
+        cp = dict(chk)
+        cp["is_verified"] = ok
+        checklist_enriched.append(cp)
+
+    counts = {
+        "campaigns": len(APP_STATE.get("user_campaigns", {}).get(username, [])),
+        "studio_drafts": len(APP_STATE.get("studio_drafts", {}).get(username, [])),
+        "calendar_entries": len(APP_STATE.get("editorial_calendar", {}).get(username, [])),
+        "custom_templates": len(APP_STATE.get("custom_templates", {}).get(username, [])),
+        "workspace_tasks": len(APP_STATE.get("workspace_tasks", {}).get(username, [])),
+        "capcut_layers": len(APP_STATE.get("capcut_editor_state", {}).get(username, {}).get("layers", [])),
+        "doc_blocks": len(APP_STATE.get("doc_editor_state", {}).get(username, {}).get("blocks", [])),
+        "profe_messages": len(APP_STATE.get("profe_web_chats", {}).get(username, [])),
+        "roulette_spins": len(APP_STATE.get("roulette_history", {}).get(username, [])),
+        "snapshots": len(APP_STATE.get("workspace_snapshots", {}).get(username, [])),
+    }
+    total_records = sum(counts.values())
+
+    stage_score = int(round((active_cnt / max(1, len(MASTER_STAGE_BLUEPRINT_V2))) * 50))
+    check_score = int(round((verified_cnt / max(1, len(LAUNCH_READINESS_CHECKLIST_V2))) * 35))
+    activity_score = min(15, total_records)
+    readiness_pct = min(100, stage_score + check_score + activity_score)
+
+    if active_cnt == len(MASTER_STAGE_BLUEPRINT_V2) and verified_cnt == len(LAUNCH_READINESS_CHECKLIST_V2):
+        headline = "Arquitectura de 20 etapas lista para operar"
+        subline = "Todas las etapas principales están conectadas y los checks de cierre están confirmados."
+    else:
+        headline = f"Cierre en revisión ({active_cnt}/20 rutas activas)"
+        subline = "Revisa las rutas o ítems pendientes de verificación en este entorno."
+
+    report_obj = {
+        "app": "C-PRE Marketing",
+        "stage": 20,
+        "audited_at": datetime.now(timezone.utc).isoformat(),
+        "account": {
+            "username": username,
+            "provider": provider_label,
+        },
+        "summary": {
+            "registered_blueprint_routes": active_cnt,
+            "total_blueprint_routes": len(MASTER_STAGE_BLUEPRINT_V2),
+            "verified_checks": verified_cnt,
+            "total_checks": len(LAUNCH_READINESS_CHECKLIST_V2),
+            "total_user_records": total_records,
+            "readiness_pct": readiness_pct,
+        },
+        "records": counts,
+        "missing_routes": [m["route"] for m in matrix if not m["registered"]],
+    }
+
+    return {
+        "stages_matrix": matrix,
+        "active_stages_count": active_cnt,
+        "checklist": checklist_enriched,
+        "verified_checks_count": verified_cnt,
+        "total_user_records": total_records,
+        "readiness_pct": readiness_pct,
+        "audit_summary": {"headline": headline, "subline": subline},
+        "audit_report_obj": report_obj,
+        "audit_report_json": json.dumps(report_obj, ensure_ascii=False, indent=2),
+    }
+
+
+@app.get("/master-launch")
+def master_launch_hub():
+    if not has_accepted_terms():
+        return redirect(url_for("entry_point"))
+    user = get_active_session_user()
+    if not user:
+        return redirect(url_for("auth_hub", msg="Inicia sesión para ver el Cierre Maestro de la Etapa 20."))
+
+    username = user["username"]
+    payload = _build_master_audit_payload_v2(username, user.get("provider", "C-PRE"))
+    stage16_cfg = _get_or_init_stage16_config(username) if "_get_or_init_stage16_config" in globals() else _default_stage16_config()
+    audit_logs = APP_STATE.setdefault("master_audit_logs", {}).setdefault(username, [])
+
+    return render_template_string(
+        MASTER_STAGE20_FINALE_TEMPLATE,
+        username=username,
+        stage16_cfg=stage16_cfg,
+        release_notes=RELEASE_NOTES_20_STAGES,
+        audit_logs=audit_logs[:12],
+        flash_msg=request.args.get("msg", ""),
+        flash_error=request.args.get("err", "0") == "1",
+        **payload,
+    )
+
+
+@app.get("/master-launch/telemetry.json")
+def master_launch_telemetry_json():
+    if not has_accepted_terms():
+        return jsonify({"error": "terms_required"}), 403
+    user = get_active_session_user()
+    if not user:
+        return jsonify({"error": "auth_required"}), 401
+
+    payload = _build_master_audit_payload_v2(user["username"], user.get("provider", "C-PRE"))
+    return jsonify(payload["audit_report_obj"])
+
+
+@app.post("/master-launch/toggle-check/<check_id>")
+def master_launch_toggle_check(check_id: str):
+    if not has_accepted_terms():
+        return redirect(url_for("entry_point"))
+    user = get_active_session_user()
+    if not user:
+        return redirect(url_for("auth_hub"))
+
+    valid_ids = {c["id"] for c in LAUNCH_READINESS_CHECKLIST_V2}
+    if check_id not in valid_ids:
+        return redirect(url_for("master_launch_hub", msg="Elemento de auditoría no encontrado.", err=1))
+
+    checks_map = _get_or_init_master_checks_v2(user["username"])
+    checks_map[check_id] = not bool(checks_map.get(check_id, True))
+
+    return redirect(url_for("master_launch_hub", msg="Estado de verificación actualizado."))
+
+
+@app.post("/master-launch/run-audit")
+def master_launch_run_audit():
+    if not has_accepted_terms():
+        return redirect(url_for("entry_point"))
+    user = get_active_session_user()
+    if not user:
+        return redirect(url_for("auth_hub"))
+
+    username = user["username"]
+    payload = _build_master_audit_payload_v2(username, user.get("provider", "C-PRE"))
+    now_dt = datetime.now(timezone.utc)
+
+    log_entry = {
+        "id": f"aud-{int(now_dt.timestamp() * 1000)}",
+        "title": f"Auditoría 20 Etapas · {payload['readiness_pct']}%",
+        "summary": (
+            f"{payload['active_stages_count']}/20 rutas activas · "
+            f"{payload['verified_checks_count']}/{len(LAUNCH_READINESS_CHECKLIST_V2)} checks · "
+            f"{payload['total_user_records']} registro(s)."
+        ),
+        "time_short": now_dt.strftime("%H:%M:%S"),
+    }
+
+    logs = APP_STATE.setdefault("master_audit_logs", {}).setdefault(username, [])
+    logs.insert(0, log_entry)
+    APP_STATE["master_audit_logs"][username] = logs[:15]
+
+    return redirect(
+        url_for(
+            "master_launch_hub",
+            msg=f"Auditoría completada: {payload['active_stages_count']}/20 rutas activas y {payload['readiness_pct']}% de preparación.",
+        )
+    )
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
