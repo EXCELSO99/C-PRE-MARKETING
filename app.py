@@ -8166,6 +8166,690 @@ def atmosphere_save():
     )
 
     return redirect(url_for("atmosphere_hub", msg="Configuración de bienvenida, giros y sonido guardada."))
+WORKSPACE_VIEWS = [
+    {
+        "id": "sprint-board",
+        "label": "Tablero de Sprint",
+        "badge": "FLUJO ACTIVO",
+        "summary": "Vista ordenada de tareas, entregas y prioridades con estados claros sin ruido visual.",
+    },
+    {
+        "id": "client-briefs",
+        "label": "Briefs y Entregas",
+        "badge": "PROPUESTAS",
+        "summary": "Estructura alcances, fechas de cierre y entregables listos para revisión o publicación.",
+    },
+    {
+        "id": "milestones-feed",
+        "label": "Hitos y Avances",
+        "badge": "SEGUIMIENTO",
+        "summary": "Registra hitos completados, bloqueos resueltos y próximos pasos con trazo limpio.",
+    },
+]
+
+WORKSPACE_PRIORITIES = ["Alta", "Media", "Baja"]
+
+WORKSPACE_STYLES = """
+<style>
+  .upwork-stage-banner {
+    background: linear-gradient(145deg, #070B14 0%, #0F172A 52%, #132A4A 100%);
+    color: #FFFFFF;
+    border-radius: 24px;
+    padding: 20px;
+    border: 1px solid rgba(56, 189, 248, 0.24);
+    box-shadow: 0 20px 44px rgba(2, 6, 23, 0.34);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .upwork-stage-banner::after {
+    content: "";
+    position: absolute;
+    width: 148px;
+    height: 148px;
+    right: -36px;
+    top: -36px;
+    border-radius: 50%;
+    border: 2px dashed rgba(56, 189, 248, 0.32);
+    animation: cpreSpinCW 14s linear infinite;
+    pointer-events: none;
+  }
+
+  .upwork-stage-banner h1,
+  .upwork-stage-banner h2 {
+    color: #FFFFFF;
+  }
+
+  .upwork-stage-banner p {
+    color: #CBD5E1;
+  }
+
+  .upwork-kpi-strip {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 9px;
+    margin-top: 14px;
+  }
+
+  .upwork-kpi-box {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 15px;
+    padding: 11px 10px;
+    text-align: center;
+    backdrop-filter: blur(8px);
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s ease;
+  }
+
+  .upwork-kpi-box:hover,
+  .upwork-kpi-box:active {
+    transform: translateY(-2px);
+    border-color: rgba(56, 189, 248, 0.5);
+  }
+
+  .upwork-kpi-val {
+    font-size: 1.22rem;
+    font-weight: 900;
+    color: #FFFFFF;
+  }
+
+  .upwork-kpi-lbl {
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: #93C5FD;
+    text-transform: uppercase;
+    margin-top: 2px;
+  }
+
+  .ws-view-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .ws-view-btn {
+    border: 1.5px solid var(--border-soft);
+    background: #F8FAFC;
+    color: var(--text-main);
+    border-radius: 14px;
+    padding: 10px 8px;
+    font-size: 0.76rem;
+    font-weight: 800;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .ws-view-btn.active {
+    background: rgba(0, 82, 204, 0.11);
+    border-color: var(--accent-blue);
+    color: var(--accent-blue);
+    box-shadow: 0 6px 16px rgba(0, 82, 204, 0.14);
+  }
+
+  .ws-task-card {
+    background: #FFFFFF;
+    border: 1px solid var(--border-soft);
+    border-radius: 19px;
+    padding: 16px;
+    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.06);
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease;
+    animation: wsCardEnter 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .ws-task-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 14px 28px rgba(15, 23, 42, 0.1);
+  }
+
+  .ws-task-card.done-card {
+    border-left: 4px solid #10B981;
+    background: #F9FAFB;
+  }
+
+  .ws-task-card.open-card {
+    border-left: 4px solid var(--accent-blue);
+  }
+
+  @keyframes wsCardEnter {
+    from {
+      opacity: 0;
+      transform: translateY(10px) scale(0.99);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  .ws-task-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .ws-task-title {
+    font-size: 0.98rem;
+    font-weight: 900;
+    color: var(--text-main);
+    line-height: 1.3;
+  }
+
+  .ws-prio-pill {
+    font-size: 0.7rem;
+    font-weight: 800;
+    padding: 4px 9px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  .prio-alta {
+    background: rgba(217, 45, 32, 0.12);
+    color: var(--accent-red);
+  }
+
+  .prio-media {
+    background: rgba(0, 82, 204, 0.12);
+    color: var(--accent-blue);
+  }
+
+  .prio-baja {
+    background: #E5E7EB;
+    color: #374151;
+  }
+
+  .ws-checklist-box {
+    margin-top: 10px;
+    padding: 10px 12px;
+    border-radius: 13px;
+    background: #F8FAFC;
+    border: 1px dashed rgba(15, 23, 42, 0.16);
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    line-height: 1.45;
+  }
+
+  .ws-drawer-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(2, 6, 23, 0.56);
+    backdrop-filter: blur(4px);
+    z-index: 980;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+  }
+
+  .ws-drawer-backdrop.open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .ws-slide-drawer {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    max-height: 82vh;
+    overflow-y: auto;
+    background: #FFFFFF;
+    border-radius: 24px 24px 0 0;
+    padding: 20px 18px 92px;
+    z-index: 990;
+    box-shadow: 0 -18px 48px rgba(2, 6, 23, 0.35);
+    transform: translateY(102%);
+    transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .ws-slide-drawer.open {
+    transform: translateY(0);
+  }
+
+  .ws-drawer-handle {
+    width: 44px;
+    height: 5px;
+    border-radius: 999px;
+    background: #CBD5E1;
+    margin: 0 auto 14px;
+  }
+
+  .ws-route-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .ws-quick-link {
+    text-decoration: none;
+    background: #F8FAFC;
+    border: 1px solid var(--border-soft);
+    border-radius: 14px;
+    padding: 11px;
+    color: var(--text-main);
+    transition: transform 0.2s ease, border-color 0.2s ease;
+  }
+
+  .ws-quick-link:hover {
+    transform: translateY(-2px);
+    border-color: var(--accent-blue);
+  }
+</style>
+"""
+
+WORKSPACE_HUB_TEMPLATE = """
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Workspace Pro | C-PRE Marketing</title>
+  """ + BASE_STYLES + AUTH_STYLES + HOME_STYLES + NEWS_STYLES + CAMPAIGN_STYLES + STAGE16_STYLES + WORKSPACE_STYLES + """
+</head>
+<body data-sound-enabled="{{ '1' if stage16_cfg.click_sound else '0' }}"
+      data-music-enabled="{{ '1' if stage16_cfg.ambient_music else '0' }}"
+      data-track-id="{{ stage16_cfg.track_id }}"
+      data-volume="{{ stage16_cfg.volume_pct }}">
+  <div class="spark yellow"></div>
+  <div class="spark blue"></div>
+  <div class="spark red"></div>
+
+  <header class="top-header">
+    <div class="brand-title">C-PRE <span>MARKETING</span></div>
+    <form class="search-box" action="/search" method="get">
+      <input type="search" name="q" placeholder="Buscar..." aria-label="Buscar">
+    </form>
+  </header>
+
+  <main class="main-stage">
+    <section class="upwork-stage-banner">
+      <div class="badge-row">
+        <span class="pill-blue">ETAPA 17 · WORKSPACE PRO</span>
+        <span class="pill-red">FLUJO Y MICROINTERACCIONES</span>
+      </div>
+      <h1>Workspace y Entregas Pro</h1>
+      <p>
+        Gestiona entregables, briefs y sprints con tarjetas limpias, transiciones suaves y cajón rápido de inspección.
+      </p>
+
+      <div class="upwork-kpi-strip">
+        <div class="upwork-kpi-box">
+          <div class="upwork-kpi-val">{{ open_count }}</div>
+          <div class="upwork-kpi-lbl">En curso</div>
+        </div>
+        <div class="upwork-kpi-box">
+          <div class="upwork-kpi-val">{{ done_count }}</div>
+          <div class="upwork-kpi-lbl">Entregados</div>
+        </div>
+        <div class="upwork-kpi-box">
+          <div class="upwork-kpi-val">{{ completion_pct }}%</div>
+          <div class="upwork-kpi-lbl">Avance</div>
+        </div>
+      </div>
+
+      <div class="welcome-cta-row">
+        <button type="button" class="btn-chip-blue" onclick="cpreOpenWsDrawer(); cprePlayClickTone('confirm');">
+          Abrir Cajón Rápido
+        </button>
+        <a href="/studio-layers" class="btn-chip-red">Ir a Capas (Etapa 18) →</a>
+      </div>
+    </section>
+
+    {% if flash_msg %}
+      <div class="flash-banner {{ 'flash-err' if flash_error else 'flash-ok' }}">
+        {{ flash_msg }}
+      </div>
+    {% endif %}
+
+    <section class="floating-panel">
+      <h2>Modos de vista del workspace</h2>
+      <div class="ws-view-tabs">
+        {% for vw in views %}
+          <button type="button"
+                  class="ws-view-btn {{ 'active' if active_view == vw.id else '' }}"
+                  data-ws-view="{{ vw.id }}"
+                  onclick="cpreSelectWsView('{{ vw.id }}')">
+            {{ vw.label }}
+          </button>
+        {% endfor %}
+      </div>
+      <p id="wsViewDesc" style="margin-top:10px; font-size:0.83rem;">
+        {{ current_view_obj.summary }}
+      </p>
+    </section>
+
+    <section class="floating-panel">
+      <h2>Nuevo entregable o tarea</h2>
+      <form class="form-stack" action="/workspace/create" method="post" style="margin-top:10px;">
+        <input class="input-field" type="text" name="title" maxlength="95" placeholder="Título del entregable (ej. Guion y portada de lanzamiento)" required>
+
+        <select class="select-field" name="view_mode">
+          {% for vw in views %}
+            <option value="{{ vw.id }}" {{ 'selected' if active_view == vw.id else '' }}>Vista: {{ vw.label }}</option>
+          {% endfor %}
+        </select>
+
+        <select class="select-field" name="priority">
+          {% for pr in priorities %}
+            <option value="{{ pr }}">Prioridad: {{ pr }}</option>
+          {% endfor %}
+        </select>
+
+        <input class="input-field" type="text" name="deliverable_tag" maxlength="45" value="Pieza + Copy" placeholder="Entregable (ej. Reel 9:16, Propuesta, Carrusel)" required>
+
+        <textarea class="textarea-field" name="scope_notes" maxlength="320" placeholder="Alcance, criterios de entrega o checklist de revisión..." required></textarea>
+
+        <button type="submit" class="btn-primary" style="margin-top:4px;">Añadir al workspace</button>
+      </form>
+    </section>
+
+    <div class="filter-chips">
+      {% for st in status_filters %}
+        <a href="/workspace?status={{ st }}&view={{ active_view }}"
+           class="filter-chip {{ 'active' if active_status == st else '' }}">{{ st }}</a>
+      {% endfor %}
+    </div>
+
+    {% for item in tasks %}
+      <article class="ws-task-card {{ 'done-card' if item.is_done else 'open-card' }}">
+        <div class="ws-task-header">
+          <span class="ws-task-title">{{ item.title }}</span>
+          <span class="ws-prio-pill prio-{{ item.priority|lower }}">Prioridad {{ item.priority }}</span>
+        </div>
+
+        <div class="badge-row" style="margin-top:8px;">
+          <span class="pill-blue">{{ item.deliverable_tag }}</span>
+          <span class="pill-red">{{ 'ENTREGADO' if item.is_done else 'ACTIVO' }}</span>
+        </div>
+
+        <div class="ws-checklist-box">{{ item.scope_notes }}</div>
+
+        <div class="progress-track">
+          <div class="progress-fill" style="width: {{ 100 if item.is_done else 45 }}%;"></div>
+        </div>
+
+        <div class="news-actions">
+          <form action="/workspace/toggle/{{ item.id }}" method="post" style="margin:0;">
+            <button type="submit" class="react-btn saved">
+              {{ 'Reabrir tarea' if item.is_done else '✓ Marcar entregada' }}
+            </button>
+          </form>
+          <button type="button"
+                  class="react-btn"
+                  onclick="cpreInspectTask('{{ item.title|e }}', '{{ item.deliverable_tag|e }}', '{{ item.priority|e }}', '{{ item.scope_notes|e }}')">
+            Inspeccionar
+          </button>
+          <form action="/workspace/delete/{{ item.id }}" method="post" style="margin:0;">
+            <button type="submit" class="react-btn liked">Eliminar</button>
+          </form>
+        </div>
+      </article>
+    {% else %}
+      <section class="floating-panel">
+        <h2>Sin entregables en este filtro</h2>
+        <p>Crea una tarea arriba o cambia el filtro para revisar tu flujo de trabajo.</p>
+      </section>
+    {% endfor %}
+
+    <section class="floating-panel">
+      <h2>Accesos directos de producción</h2>
+      <div class="ws-route-grid">
+        <a href="/campaigns" class="ws-quick-link">
+          <div class="module-jump-title">Campañas</div>
+          <div class="module-jump-meta">Metas y canales</div>
+        </a>
+        <a href="/calendar" class="ws-quick-link">
+          <div class="module-jump-title">Calendario</div>
+          <div class="module-jump-meta">Turnos semanales</div>
+        </a>
+        <a href="/studio-layers" class="ws-quick-link">
+          <div class="module-jump-title">Capas (Etapa 18)</div>
+          <div class="module-jump-meta">Editor visual rápido</div>
+        </a>
+        <a href="/doc-editor" class="ws-quick-link">
+          <div class="module-jump-title">Redacción (Etapa 19)</div>
+          <div class="module-jump-meta">Bloques y guion</div>
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <div id="wsDrawerBackdrop" class="ws-drawer-backdrop" onclick="cpreCloseWsDrawer()"></div>
+  <aside id="wsSlideDrawer" class="ws-slide-drawer" aria-label="Inspector de entregable">
+    <div class="ws-drawer-handle"></div>
+    <div class="badge-row">
+      <span id="wsDrawerBadge" class="pill-blue">INSPECTOR</span>
+      <span id="wsDrawerPrio" class="pill-red">PRIORIDAD</span>
+    </div>
+    <h2 id="wsDrawerTitle" style="margin-top:6px;">Detalle del entregable</h2>
+    <p id="wsDrawerBody" style="margin-top:8px; font-size:0.88rem; line-height:1.5;">
+      Selecciona cualquier tarjeta para revisar su alcance y formato.
+    </p>
+    <div class="welcome-cta-row">
+      <a href="/studio" class="btn-chip-blue">Abrir Estudio Visual</a>
+      <button type="button" class="btn-chip-red" onclick="cpreCloseWsDrawer()">Cerrar cajón</button>
+    </div>
+  </aside>
+
+  <nav class="bottom-dock">
+    <a href="/home" class="dock-btn"><span>Inicio</span></a>
+    <a href="/news" class="dock-btn"><span>Noticias</span></a>
+    <a href="/studio" class="dock-btn"><span>Estudio</span></a>
+    <a href="/profe-web" class="dock-btn"><span>Profe Web</span></a>
+    <a href="/profile" class="dock-btn active"><span>Perfil</span></a>
+  </nav>
+
+  """ + STAGE16_RUNTIME_HTML_AND_JS + """
+
+  <script>
+  (function() {
+    const VIEW_INFO = {
+      {% for vw in views %}
+      "{{ vw.id }}": "{{ vw.summary|e }}"{{ ',' if not loop.last else '' }}
+      {% endfor %}
+    };
+
+    window.cpreSelectWsView = function(viewId) {
+      const desc = document.getElementById("wsViewDesc");
+      if (desc && VIEW_INFO[viewId]) {
+        desc.textContent = VIEW_INFO[viewId];
+      }
+      document.querySelectorAll(".ws-view-btn").forEach(function(btn) {
+        btn.classList.toggle("active", btn.getAttribute("data-ws-view") === viewId);
+      });
+    };
+
+    window.cpreOpenWsDrawer = function() {
+      const bd = document.getElementById("wsDrawerBackdrop");
+      const dr = document.getElementById("wsSlideDrawer");
+      if (bd) bd.classList.add("open");
+      if (dr) dr.classList.add("open");
+    };
+
+    window.cpreCloseWsDrawer = function() {
+      const bd = document.getElementById("wsDrawerBackdrop");
+      const dr = document.getElementById("wsSlideDrawer");
+      if (bd) bd.classList.remove("open");
+      if (dr) dr.classList.remove("open");
+    };
+
+    window.cpreInspectTask = function(title, tag, prio, notes) {
+      const tEl = document.getElementById("wsDrawerTitle");
+      const bEl = document.getElementById("wsDrawerBadge");
+      const pEl = document.getElementById("wsDrawerPrio");
+      const bodyEl = document.getElementById("wsDrawerBody");
+      if (tEl) tEl.textContent = title;
+      if (bEl) bEl.textContent = tag || "ENTREGABLE";
+      if (pEl) pEl.textContent = "PRIORIDAD " + (prio || "MEDIA").toUpperCase();
+      if (bodyEl) bodyEl.textContent = notes;
+      window.cpreOpenWsDrawer();
+    };
+  })();
+  </script>
+</body>
+</html>
+"""
+
+
+def _seed_user_workspace_tasks(username: str) -> list:
+    store = APP_STATE.setdefault("workspace_tasks", {})
+    if username not in store:
+        now_iso = datetime.now(timezone.utc).isoformat()
+        store[username] = [
+            {
+                "id": "ws-init-1",
+                "title": "Definir gancho de apertura y portada de lanzamiento",
+                "view_mode": "sprint-board",
+                "priority": "Alta",
+                "deliverable_tag": "Video Corto 9:16",
+                "scope_notes": "Validar frase de los primeros 2 segundos, contraste tipográfico y cierre directo.",
+                "is_done": False,
+                "created_at": now_iso,
+            },
+            {
+                "id": "ws-init-2",
+                "title": "Armar secuencia de 4 piezas semanales en agenda",
+                "view_mode": "client-briefs",
+                "priority": "Media",
+                "deliverable_tag": "Plan Editorial",
+                "scope_notes": "Cubrir apertura de alcance, demostración práctica, prueba visual y llamado a la acción.",
+                "is_done": True,
+                "created_at": now_iso,
+            },
+            {
+                "id": "ws-init-3",
+                "title": "Revisar métricas de retención y ajustar próximo lote",
+                "view_mode": "milestones-feed",
+                "priority": "Baja",
+                "deliverable_tag": "Revisión Métrica",
+                "scope_notes": "Comparar guardados y respuestas para repetir el formato con mayor tracción.",
+                "is_done": False,
+                "created_at": now_iso,
+            },
+        ]
+    return store[username]
+
+
+@app.get("/workspace")
+def workspace_hub():
+    if not has_accepted_terms():
+        return redirect(url_for("entry_point"))
+    user = get_active_session_user()
+    if not user:
+        return redirect(url_for("auth_hub", msg="Inicia sesión para entrar al Workspace Pro."))
+
+    username = user["username"]
+    all_tasks = _seed_user_workspace_tasks(username)
+
+    active_view = (request.args.get("view") or WORKSPACE_VIEWS[0]["id"]).strip()
+    current_view_obj = next((v for v in WORKSPACE_VIEWS if v["id"] == active_view), WORKSPACE_VIEWS[0])
+    active_view = current_view_obj["id"]
+
+    status_filters = ["Todos", "Activos", "Entregados"]
+    active_status = (request.args.get("status") or "Todos").strip()
+    if active_status not in status_filters:
+        active_status = "Todos"
+
+    if active_status == "Activos":
+        filtered = [t for t in all_tasks if not t.get("is_done")]
+    elif active_status == "Entregados":
+        filtered = [t for t in all_tasks if t.get("is_done")]
+    else:
+        filtered = all_tasks
+
+    done_count = sum(1 for t in all_tasks if t.get("is_done"))
+    open_count = len(all_tasks) - done_count
+    completion_pct = int(round((done_count / len(all_tasks)) * 100)) if all_tasks else 0
+    stage16_cfg = _get_or_init_stage16_config(username) if "_get_or_init_stage16_config" in globals() else _default_stage16_config()
+
+    return render_template_string(
+        WORKSPACE_HUB_TEMPLATE,
+        views=WORKSPACE_VIEWS,
+        active_view=active_view,
+        current_view_obj=current_view_obj,
+        priorities=WORKSPACE_PRIORITIES,
+        status_filters=status_filters,
+        active_status=active_status,
+        tasks=filtered,
+        open_count=open_count,
+        done_count=done_count,
+        completion_pct=completion_pct,
+        stage16_cfg=stage16_cfg,
+        flash_msg=request.args.get("msg", ""),
+        flash_error=request.args.get("err", "0") == "1",
+    )
+
+
+@app.post("/workspace/create")
+def workspace_create():
+    if not has_accepted_terms():
+        return redirect(url_for("entry_point"))
+    user = get_active_session_user()
+    if not user:
+        return redirect(url_for("auth_hub"))
+
+    title = (request.form.get("title") or "").strip()
+    view_mode = (request.form.get("view_mode") or WORKSPACE_VIEWS[0]["id"]).strip()
+    if not any(v["id"] == view_mode for v in WORKSPACE_VIEWS):
+        view_mode = WORKSPACE_VIEWS[0]["id"]
+
+    priority = (request.form.get("priority") or "Media").strip()
+    if priority not in WORKSPACE_PRIORITIES:
+        priority = "Media"
+
+    deliverable_tag = (request.form.get("deliverable_tag") or "Pieza + Copy").strip()[:45]
+    scope_notes = (request.form.get("scope_notes") or "").strip()[:320]
+
+    if len(title) < 3 or len(scope_notes) < 5:
+        return redirect(url_for("workspace_hub", view=view_mode, msg="Completa un título y un alcance claro para el entregable.", err=1))
+
+    tasks_list = _seed_user_workspace_tasks(user["username"])
+    new_task = {
+        "id": f"ws-{int(datetime.now(timezone.utc).timestamp() * 1000)}",
+        "title": title[:95],
+        "view_mode": view_mode,
+        "priority": priority,
+        "deliverable_tag": deliverable_tag or "Pieza + Copy",
+        "scope_notes": scope_notes,
+        "is_done": False,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    }
+    tasks_list.insert(0, new_task)
+    APP_STATE["workspace_tasks"][user["username"]] = tasks_list[:40]
+
+    return redirect(url_for("workspace_hub", view=view_mode, msg="Entregable añadido al workspace."))
+
+
+@app.post("/workspace/toggle/<task_id>")
+def workspace_toggle(task_id: str):
+    if not has_accepted_terms():
+        return redirect(url_for("entry_point"))
+    user = get_active_session_user()
+    if not user:
+        return redirect(url_for("auth_hub"))
+
+    tasks_list = _seed_user_workspace_tasks(user["username"])
+    for t in tasks_list:
+        if t["id"] == task_id:
+            t["is_done"] = not bool(t.get("is_done"))
+            break
+
+    return redirect(url_for("workspace_hub", msg="Estado del entregable actualizado."))
+
+
+@app.post("/workspace/delete/<task_id>")
+def workspace_delete(task_id: str):
+    if not has_accepted_terms():
+        return redirect(url_for("entry_point"))
+    user = get_active_session_user()
+    if not user:
+        return redirect(url_for("auth_hub"))
+
+    tasks_list = _seed_user_workspace_tasks(user["username"])
+    APP_STATE["workspace_tasks"][user["username"]] = [t for t in tasks_list if t["id"] != task_id]
+    return redirect(url_for("workspace_hub", msg="Entregable eliminado del workspace."))
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
