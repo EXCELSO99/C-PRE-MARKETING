@@ -7395,6 +7395,777 @@ def help_run_diagnostic():
     APP_STATE["diagnostic_logs"][user["username"]] = logs[:15]
 
     return redirect(url_for("help_hub", msg=f"Diagnóstico completado: {verified}/{total_routes} rutas verificadas."))
+AMBIENT_TRACKS = [
+    {
+        "id": "track-pulse-studio",
+        "name": "Pulso Estudio Limpio",
+        "bpm": 88,
+        "notes_hz": [261.63, 329.63, 392.00, 493.88, 523.25],
+        "mood": "Enfoque · Ritmo constante",
+    },
+    {
+        "id": "track-midnight-work",
+        "name": "Cabina Nocturna Pro",
+        "bpm": 76,
+        "notes_hz": [220.00, 277.18, 329.63, 440.00, 554.37],
+        "mood": "Sereno · Profundo",
+    },
+    {
+        "id": "track-sprint-energy",
+        "name": "Sprint Creativo Up",
+        "bpm": 102,
+        "notes_hz": [293.66, 369.99, 440.00, 587.33, 659.25],
+        "mood": "Ágil · Impulso",
+    },
+]
+
+STAGE16_STYLES = """
+<style>
+  .cpre-welcome-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    background: radial-gradient(circle at 20% 20%, rgba(0, 82, 204, 0.34), transparent 45%),
+                radial-gradient(circle at 82% 78%, rgba(217, 45, 32, 0.30), transparent 45%),
+                linear-gradient(155deg, #060913 0%, #0B1120 55%, #111827 100%);
+    color: #FFFFFF;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.32s ease;
+  }
+
+  .cpre-welcome-overlay.is-open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .cpre-welcome-card {
+    position: relative;
+    width: 100%;
+    max-width: 430px;
+    border-radius: 26px;
+    padding: 24px 20px;
+    background: rgba(15, 23, 42, 0.88);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    text-align: center;
+    overflow: hidden;
+  }
+
+  .cpre-orbit-stage {
+    position: relative;
+    width: 138px;
+    height: 138px;
+    margin: 6px auto 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .cpre-orbit-ring-outer {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 2px dashed rgba(56, 189, 248, 0.55);
+    animation: cpreSpinCW 9s linear infinite;
+  }
+
+  .cpre-orbit-ring-inner {
+    position: absolute;
+    inset: 16px;
+    border-radius: 50%;
+    border: 2px solid rgba(239, 68, 68, 0.55);
+    border-top-color: #FACC15;
+    animation: cpreSpinCCW 5.2s linear infinite;
+  }
+
+  .cpre-orbit-core {
+    position: relative;
+    z-index: 2;
+    width: 74px;
+    height: 74px;
+    border-radius: 22px;
+    background: linear-gradient(135deg, #0052CC 0%, #D92D20 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 900;
+    font-size: 1.05rem;
+    letter-spacing: 0.6px;
+    box-shadow: 0 12px 28px rgba(0, 82, 204, 0.45);
+    animation: cprePulseFloat 2.8s ease-in-out infinite alternate;
+  }
+
+  .cpre-orbit-dot {
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    top: -6px;
+    left: 50%;
+    margin-left: -6px;
+    background: #FACC15;
+    box-shadow: 0 0 12px rgba(250, 204, 21, 0.85);
+  }
+
+  @keyframes cpreSpinCW {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+
+  @keyframes cpreSpinCCW {
+    from { transform: rotate(360deg); }
+    to { transform: rotate(0deg); }
+  }
+
+  @keyframes cprePulseFloat {
+    0% { transform: translateY(0px) scale(1); }
+    100% { transform: translateY(-5px) scale(1.04); }
+  }
+
+  .cpre-welcome-title {
+    font-size: 1.45rem;
+    font-weight: 900;
+    letter-spacing: -0.02em;
+    color: #FFFFFF;
+  }
+
+  .cpre-welcome-sub {
+    margin-top: 8px;
+    font-size: 0.9rem;
+    line-height: 1.48;
+    color: #CBD5E1;
+  }
+
+  .cpre-welcome-actions {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+    margin-top: 18px;
+  }
+
+  .cpre-audio-fab {
+    position: fixed;
+    right: 14px;
+    bottom: 84px;
+    z-index: 950;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    border-radius: 999px;
+    background: rgba(11, 17, 32, 0.92);
+    color: #FFFFFF;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+    backdrop-filter: blur(10px);
+    font-size: 0.76rem;
+    font-weight: 800;
+  }
+
+  .cpre-fab-spinner {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, 0.25);
+    border-top-color: #38BDF8;
+    animation: cpreSpinCW 2.4s linear infinite;
+  }
+
+  .cpre-fab-spinner.paused {
+    animation-play-state: paused;
+    border-top-color: #94A3B8;
+  }
+
+  .cpre-fab-btn {
+    border: none;
+    border-radius: 999px;
+    padding: 5px 9px;
+    font-size: 0.7rem;
+    font-weight: 800;
+    cursor: pointer;
+    background: rgba(255, 255, 255, 0.14);
+    color: #FFFFFF;
+  }
+
+  .cpre-fab-btn.active-music {
+    background: #0052CC;
+    color: #FFFFFF;
+  }
+
+  .atmosphere-control-card {
+    background: linear-gradient(150deg, #090D16 0%, #111827 55%, #1E293B 100%);
+    color: #FFFFFF;
+    border-radius: 22px;
+    padding: 18px;
+    border: 1px solid rgba(56, 189, 248, 0.24);
+    box-shadow: 0 16px 36px rgba(15, 23, 42, 0.25);
+  }
+
+  .atmosphere-control-card h1,
+  .atmosphere-control-card h2 {
+    color: #FFFFFF;
+  }
+
+  .atmosphere-control-card p {
+    color: #CBD5E1;
+  }
+
+  .track-selector-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+    margin-top: 12px;
+  }
+
+  .track-option-box {
+    background: #F8FAFC;
+    border: 1.5px solid var(--border-soft);
+    border-radius: 15px;
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .track-option-box.selected {
+    border-color: var(--accent-blue);
+    background: rgba(0, 82, 204, 0.05);
+  }
+
+  .spinner-showcase-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    gap: 12px;
+    padding: 16px 10px;
+    border-radius: 16px;
+    background: #0B1120;
+    margin-top: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+  }
+
+  .rotor-sample {
+    width: 58px;
+    height: 58px;
+    border-radius: 50%;
+    border: 3px dashed #38BDF8;
+    border-bottom-color: #EF4444;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #FFFFFF;
+    font-size: 0.72rem;
+    font-weight: 900;
+    animation: cpreSpinCW 4.5s linear infinite;
+  }
+
+  .rotor-sample.reverse {
+    border-style: solid;
+    border-color: rgba(250, 204, 21, 0.35);
+    border-top-color: #FACC15;
+    animation: cpreSpinCCW 3.2s linear infinite;
+  }
+
+  .rotor-sample.pulse-disc {
+    border-style: dotted;
+    border-color: #EF4444;
+    border-left-color: #0052CC;
+    animation: cpreSpinCW 2.2s linear infinite;
+  }
+</style>
+"""
+
+STAGE16_HUB_TEMPLATE = """
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Atmósfera, Giro y Sonido | C-PRE Marketing</title>
+  """ + BASE_STYLES + AUTH_STYLES + HOME_STYLES + NEWS_STYLES + CAMPAIGN_STYLES + STAGE16_STYLES + """
+</head>
+<body data-sound-enabled="{{ '1' if stage16_cfg.click_sound else '0' }}"
+      data-music-enabled="{{ '1' if stage16_cfg.ambient_music else '0' }}"
+      data-track-id="{{ stage16_cfg.track_id }}"
+      data-volume="{{ stage16_cfg.volume_pct }}">
+  <div class="spark yellow"></div>
+  <div class="spark blue"></div>
+  <div class="spark red"></div>
+
+  <header class="top-header">
+    <div class="brand-title">C-PRE <span>MARKETING</span></div>
+    <form class="search-box" action="/search" method="get">
+      <input type="search" name="q" placeholder="Buscar..." aria-label="Buscar">
+    </form>
+  </header>
+
+  <main class="main-stage">
+    <section class="atmosphere-control-card">
+      <div class="badge-row">
+        <span class="pill-blue">ETAPA 16 · VIDA Y SONIDO</span>
+        <span class="pill-red">WELCOME + GIRO + AUDIO</span>
+      </div>
+      <h1>Atmósfera, Giro y Sonido</h1>
+      <p>
+        Activa la bienvenida animada con anillo giratorio, prueba los sonidos de clic en cada botón y controla la música instrumental suave.
+      </p>
+      <div class="profe-status-strip">
+        <span>Clics: <strong>{{ 'ON' if stage16_cfg.click_sound else 'OFF' }}</strong></span>
+        <span>Música: <strong>{{ 'ON' if stage16_cfg.ambient_music else 'OFF' }}</strong></span>
+        <span>Volumen: <strong>{{ stage16_cfg.volume_pct }}%</strong></span>
+      </div>
+
+      <div class="welcome-cta-row">
+        <button type="button" class="btn-chip-blue" onclick="cpreOpenWelcomeModal(); cprePlayClickTone('confirm');">
+          Abrir Welcome Animado
+        </button>
+        <button type="button" class="btn-chip-red" id="stage16MusicToggleBtn" onclick="cpreToggleAmbientMusic()">
+          {{ 'Pausar Instrumental' if stage16_cfg.ambient_music else 'Reproducir Instrumental' }}
+        </button>
+      </div>
+    </section>
+
+    {% if flash_msg %}
+      <div class="flash-banner {{ 'flash-err' if flash_error else 'flash-ok' }}">
+        {{ flash_msg }}
+      </div>
+    {% endif %}
+
+    <section class="floating-panel">
+      <h2>Núcleo giratorio y micro-movimiento</h2>
+      <p>Componentes circulares y flotantes pensados para dar dinamismo visual sin saturar la lectura.</p>
+
+      <div class="spinner-showcase-row">
+        <div class="rotor-sample">ORBITA</div>
+        <div class="rotor-sample reverse">GIRO</div>
+        <div class="rotor-sample pulse-disc">PULSO</div>
+      </div>
+
+      <div class="news-actions" style="margin-top:12px;">
+        <button type="button" class="react-btn saved" onclick="cprePlayClickTone('tap'); cpreBoostRotorSpeed();">
+          Acelerar giro prueba
+        </button>
+        <button type="button" class="react-btn" onclick="cprePlayClickTone('confirm');">
+          Probar sonido de clic
+        </button>
+      </div>
+    </section>
+
+    <section class="floating-panel">
+      <h2>Configuración de sonido y bienvenida</h2>
+      <form class="form-stack" action="/atmosphere/save" method="post" style="margin-top:10px;">
+        <label style="font-size:0.8rem; font-weight:800; color:var(--text-muted);">Base instrumental ambiental</label>
+        <select class="select-field" name="track_id">
+          {% for tr in tracks %}
+            <option value="{{ tr.id }}" {{ 'selected' if stage16_cfg.track_id == tr.id else '' }}>
+              {{ tr.name }} ({{ tr.bpm }} BPM · {{ tr.mood }})
+            </option>
+          {% endfor %}
+        </select>
+
+        <label style="font-size:0.8rem; font-weight:800; color:var(--text-muted);">Volumen suave (5% a 60%)</label>
+        <input class="input-field" type="number" name="volume_pct" min="5" max="60" value="{{ stage16_cfg.volume_pct }}" required>
+
+        <label style="font-size:0.8rem; font-weight:800; color:var(--text-muted);">Saludo del Welcome flotante</label>
+        <input class="input-field" type="text" name="welcome_title" maxlength="75" value="{{ stage16_cfg.welcome_title }}" required>
+
+        <input class="input-field" type="text" name="welcome_subtitle" maxlength="160" value="{{ stage16_cfg.welcome_subtitle }}" required>
+
+        <div class="setting-toggle-row">
+          <div>
+            <div class="setting-toggle-title">Sonido en cada clic</div>
+            <div class="setting-toggle-desc">Emite un toque suave y limpio al pulsar botones y controles</div>
+          </div>
+          <input type="checkbox" name="click_sound" value="1" {{ 'checked' if stage16_cfg.click_sound else '' }} style="width:20px; height:20px;">
+        </div>
+
+        <div class="setting-toggle-row">
+          <div>
+            <div class="setting-toggle-title">Música instrumental de fondo</div>
+            <div class="setting-toggle-desc">Acorde suave y arpegio ambiental sintetizado sin archivos externos</div>
+          </div>
+          <input type="checkbox" name="ambient_music" value="1" {{ 'checked' if stage16_cfg.ambient_music else '' }} style="width:20px; height:20px;">
+        </div>
+
+        <div class="setting-toggle-row">
+          <div>
+            <div class="setting-toggle-title">Mostrar Welcome al entrar a Inicio</div>
+            <div class="setting-toggle-desc">Presenta el panel animado de bienvenida con giro al iniciar sesión</div>
+          </div>
+          <input type="checkbox" name="show_welcome_modal" value="1" {{ 'checked' if stage16_cfg.show_welcome_modal else '' }} style="width:20px; height:20px;">
+        </div>
+
+        <button type="submit" class="btn-primary" style="margin-top:6px;">Guardar ajustes de atmósfera</button>
+      </form>
+    </section>
+
+    <section class="floating-panel">
+      <h2>Pistas instrumentales disponibles</h2>
+      <div class="track-selector-grid">
+        {% for tr in tracks %}
+          <div class="track-option-box {{ 'selected' if stage16_cfg.track_id == tr.id else '' }}">
+            <div>
+              <div class="setting-toggle-title">{{ tr.name }}</div>
+              <div class="setting-toggle-desc">{{ tr.bpm }} BPM · {{ tr.mood }}</div>
+            </div>
+            <button type="button" class="react-btn saved" onclick="cprePreviewTrack('{{ tr.id }}')">
+              Escuchar
+            </button>
+          </div>
+        {% endfor %}
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-dock">
+    <a href="/home" class="dock-btn"><span>Inicio</span></a>
+    <a href="/news" class="dock-btn"><span>Noticias</span></a>
+    <a href="/studio" class="dock-btn"><span>Estudio</span></a>
+    <a href="/profe-web" class="dock-btn"><span>Profe Web</span></a>
+    <a href="/profile" class="dock-btn active"><span>Perfil</span></a>
+  </nav>
+
+  """ + STAGE16_RUNTIME_HTML_AND_JS + """
+</body>
+</html>
+"""
+
+STAGE16_RUNTIME_HTML_AND_JS = """
+<div id="cpreWelcomeOverlay" class="cpre-welcome-overlay" role="dialog" aria-modal="true" aria-labelledby="cpreWelcomeHeading">
+  <div class="cpre-welcome-card">
+    <div class="cpre-orbit-stage">
+      <div class="cpre-orbit-ring-outer"><span class="cpre-orbit-dot"></span></div>
+      <div class="cpre-orbit-ring-inner"></div>
+      <div class="cpre-orbit-core">C-PRE</div>
+    </div>
+    <div class="badge-row" style="justify-content:center; margin-bottom:6px;">
+      <span class="pill-blue">WORKSPACE ACTIVO</span>
+      <span class="pill-red">EDICIÓN PRO</span>
+    </div>
+    <div id="cpreWelcomeHeading" class="cpre-welcome-title">Bienvenido a C-PRE Marketing</div>
+    <p id="cpreWelcomeSubtext" class="cpre-welcome-sub">
+      Listo para crear piezas, girar ideas y mover tus campañas con ritmo propio.
+    </p>
+    <div class="cpre-welcome-actions">
+      <button type="button" class="btn-primary" onclick="cpreDismissWelcome(true)">
+        Entrar y activar sonido suave
+      </button>
+      <button type="button" class="btn-secondary-blue" style="background:rgba(255,255,255,0.08); color:#FFFFFF; border-color:rgba(255,255,255,0.22);" onclick="cpreDismissWelcome(false)">
+        Continuar ahora
+      </button>
+    </div>
+  </div>
+</div>
+
+<div id="cpreFloatingAudioBar" class="cpre-audio-fab" aria-label="Control de audio">
+  <span id="cpreFabSpinner" class="cpre-fab-spinner paused"></span>
+  <span id="cpreFabStatus">Música OFF</span>
+  <button type="button" id="cpreFabMusicBtn" class="cpre-fab-btn" onclick="cpreToggleAmbientMusic()">♪ Play</button>
+  <button type="button" id="cpreFabClickBtn" class="cpre-fab-btn" onclick="cpreToggleClickSound()">Clic ON</button>
+</div>
+
+<script>
+(function() {
+  const TRACK_PRESETS = {
+    "track-pulse-studio": { bpm: 88, notes: [261.63, 329.63, 392.00, 493.88, 523.25] },
+    "track-midnight-work": { bpm: 76, notes: [220.00, 277.18, 329.63, 440.00, 554.37] },
+    "track-sprint-energy": { bpm: 102, notes: [293.66, 369.99, 440.00, 587.33, 659.25] }
+  };
+
+  let audioCtx = null;
+  let musicTimer = null;
+  let noteCursor = 0;
+  let clickEnabled = document.body.getAttribute("data-sound-enabled") !== "0";
+  let musicEnabled = document.body.getAttribute("data-music-enabled") === "1";
+  let currentTrackId = document.body.getAttribute("data-track-id") || "track-pulse-studio";
+  let volumePct = parseInt(document.body.getAttribute("data-volume") || "22", 10);
+  if (isNaN(volumePct)) volumePct = 22;
+
+  function ensureAudioContext() {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return null;
+    if (!audioCtx) {
+      audioCtx = new AudioContextClass();
+    }
+    if (audioCtx.state === "suspended") {
+      audioCtx.resume().catch(function() {});
+    }
+    return audioCtx;
+  }
+
+  window.cprePlayClickTone = function(kind) {
+    if (!clickEnabled) return;
+    const ctx = ensureAudioContext();
+    if (!ctx) return;
+    try {
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = kind === "confirm" ? "triangle" : "sine";
+      const startFreq = kind === "confirm" ? 520 : 680;
+      const endFreq = kind === "confirm" ? 780 : 420;
+      osc.frequency.setValueAtTime(startFreq, now);
+      osc.frequency.exponentialRampToValueAtTime(endFreq, now + 0.055);
+
+      const peakGain = Math.min(0.12, Math.max(0.015, (volumePct / 100) * 0.25));
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(peakGain, now + 0.008);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.065);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.07);
+    } catch (e) {}
+  };
+
+  function playSoftAmbientStep() {
+    if (!musicEnabled) return;
+    const ctx = ensureAudioContext();
+    if (!ctx) return;
+    const preset = TRACK_PRESETS[currentTrackId] || TRACK_PRESETS["track-pulse-studio"];
+    const freq = preset.notes[noteCursor % preset.notes.length];
+    noteCursor += 1;
+
+    try {
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const filter = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freq, now);
+
+      filter.type = "lowpass";
+      filter.frequency.setValueAtTime(920, now);
+
+      const softGain = Math.min(0.055, Math.max(0.008, (volumePct / 100) * 0.11));
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(softGain, now + 0.16);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.15);
+
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+
+      osc.start(now);
+      osc.stop(now + 1.2);
+    } catch (e) {}
+  }
+
+  function syncAudioUi() {
+    const spinner = document.getElementById("cpreFabSpinner");
+    const statusTxt = document.getElementById("cpreFabStatus");
+    const musicBtn = document.getElementById("cpreFabMusicBtn");
+    const clickBtn = document.getElementById("cpreFabClickBtn");
+    const pageMusicBtn = document.getElementById("stage16MusicToggleBtn");
+
+    if (spinner) {
+      spinner.classList.toggle("paused", !musicEnabled);
+    }
+    if (statusTxt) {
+      statusTxt.textContent = musicEnabled ? "Instrumental ON" : "Música OFF";
+    }
+    if (musicBtn) {
+      musicBtn.textContent = musicEnabled ? "❚❚ Pausa" : "♪ Play";
+      musicBtn.classList.toggle("active-music", musicEnabled);
+    }
+    if (clickBtn) {
+      clickBtn.textContent = clickEnabled ? "Clic ON" : "Clic OFF";
+      clickBtn.classList.toggle("active-music", clickEnabled);
+    }
+    if (pageMusicBtn) {
+      pageMusicBtn.textContent = musicEnabled ? "Pausar Instrumental" : "Reproducir Instrumental";
+    }
+  }
+
+  function restartMusicLoop() {
+    if (musicTimer) {
+      clearInterval(musicTimer);
+      musicTimer = null;
+    }
+    if (!musicEnabled) return;
+    const preset = TRACK_PRESETS[currentTrackId] || TRACK_PRESETS["track-pulse-studio"];
+    const stepMs = Math.max(420, Math.round((60 / preset.bpm) * 1000));
+    playSoftAmbientStep();
+    musicTimer = setInterval(playSoftAmbientStep, stepMs);
+  }
+
+  window.cpreToggleAmbientMusic = function() {
+    musicEnabled = !musicEnabled;
+    if (musicEnabled) {
+      ensureAudioContext();
+      restartMusicLoop();
+    } else if (musicTimer) {
+      clearInterval(musicTimer);
+      musicTimer = null;
+    }
+    syncAudioUi();
+  };
+
+  window.cpreToggleClickSound = function() {
+    clickEnabled = !clickEnabled;
+    if (clickEnabled) {
+      window.cprePlayClickTone("confirm");
+    }
+    syncAudioUi();
+  };
+
+  window.cprePreviewTrack = function(trackId) {
+    if (TRACK_PRESETS[trackId]) {
+      currentTrackId = trackId;
+    }
+    musicEnabled = true;
+    ensureAudioContext();
+    restartMusicLoop();
+    syncAudioUi();
+  };
+
+  window.cpreOpenWelcomeModal = function() {
+    const ov = document.getElementById("cpreWelcomeOverlay");
+    if (ov) {
+      ov.classList.add("is-open");
+    }
+  };
+
+  window.cpreDismissWelcome = function(enableAudio) {
+    const ov = document.getElementById("cpreWelcomeOverlay");
+    if (ov) {
+      ov.classList.remove("is-open");
+    }
+    if (enableAudio) {
+      clickEnabled = true;
+      musicEnabled = true;
+      ensureAudioContext();
+      restartMusicLoop();
+      window.cprePlayClickTone("confirm");
+      syncAudioUi();
+    } else {
+      window.cprePlayClickTone("tap");
+    }
+    try {
+      sessionStorage.setItem("cpre_welcome_seen", "1");
+    } catch (e) {}
+  };
+
+  window.cpreBoostRotorSpeed = function() {
+    document.querySelectorAll(".rotor-sample").forEach(function(el) {
+      el.style.animationDuration = "1.15s";
+      setTimeout(function() {
+        el.style.animationDuration = "";
+      }, 2400);
+    });
+  };
+
+  document.addEventListener("click", function(ev) {
+    const target = ev.target ? ev.target.closest("button, a.btn-primary, a.btn-chip-blue, a.btn-chip-red, a.filter-chip, a.dock-btn") : null;
+    if (target && !target.hasAttribute("data-no-click-tone")) {
+      window.cprePlayClickTone("tap");
+    }
+  });
+
+  syncAudioUi();
+  if (musicEnabled) {
+    restartMusicLoop();
+  }
+
+  const isHomeRoute = window.location.pathname === "/home";
+  const shouldAutoWelcome = document.body.getAttribute("data-auto-welcome") === "1";
+  let alreadySeen = false;
+  try {
+    alreadySeen = sessionStorage.getItem("cpre_welcome_seen") === "1";
+  } catch (e) {}
+
+  if ((isHomeRoute || shouldAutoWelcome) && !alreadySeen) {
+    setTimeout(window.cpreOpenWelcomeModal, 180);
+  }
+})();
+</script>
+"""
+
+
+def _default_stage16_config() -> dict:
+    return {
+        "click_sound": True,
+        "ambient_music": False,
+        "track_id": "track-pulse-studio",
+        "volume_pct": 22,
+        "show_welcome_modal": True,
+        "welcome_title": "Bienvenido a C-PRE Marketing",
+        "welcome_subtitle": "Espacio interactivo con diseño moderno, ideas al instante y control total de tu flujo.",
+    }
+
+
+def _get_or_init_stage16_config(username: str) -> dict:
+    store = APP_STATE.setdefault("stage16_atmosphere", {})
+    if username not in store:
+        store[username] = _default_stage16_config()
+    return store[username]
+
+
+@app.get("/atmosphere")
+def atmosphere_hub():
+    if not has_accepted_terms():
+        return redirect(url_for("entry_point"))
+    user = get_active_session_user()
+    if not user:
+        return redirect(url_for("auth_hub", msg="Inicia sesión para ajustar sonidos y bienvenida."))
+
+    cfg = _get_or_init_stage16_config(user["username"])
+    return render_template_string(
+        STAGE16_HUB_TEMPLATE,
+        tracks=AMBIENT_TRACKS,
+        stage16_cfg=cfg,
+        flash_msg=request.args.get("msg", ""),
+        flash_error=request.args.get("err", "0") == "1",
+    )
+
+
+@app.post("/atmosphere/save")
+def atmosphere_save():
+    if not has_accepted_terms():
+        return redirect(url_for("entry_point"))
+    user = get_active_session_user()
+    if not user:
+        return redirect(url_for("auth_hub"))
+
+    track_id = (request.form.get("track_id") or "track-pulse-studio").strip()
+    if not any(t["id"] == track_id for t in AMBIENT_TRACKS):
+        track_id = "track-pulse-studio"
+
+    try:
+        vol = int(request.form.get("volume_pct") or "22")
+    except ValueError:
+        vol = 22
+    vol = max(5, min(60, vol))
+
+    w_title = (request.form.get("welcome_title") or "").strip()[:75]
+    w_sub = (request.form.get("welcome_subtitle") or "").strip()[:160]
+    if not w_title:
+        w_title = "Bienvenido a C-PRE Marketing"
+    if not w_sub:
+        w_sub = "Espacio interactivo con diseño moderno y control total de tu flujo."
+
+    cfg = _get_or_init_stage16_config(user["username"])
+    cfg.update(
+        {
+            "track_id": track_id,
+            "volume_pct": vol,
+            "welcome_title": w_title,
+            "welcome_subtitle": w_sub,
+            "click_sound": bool(request.form.get("click_sound")),
+            "ambient_music": bool(request.form.get("ambient_music")),
+            "show_welcome_modal": bool(request.form.get("show_welcome_modal")),
+        }
+    )
+
+    return redirect(url_for("atmosphere_hub", msg="Configuración de bienvenida, giros y sonido guardada."))
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
