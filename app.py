@@ -926,14 +926,7 @@ def _render_auth_page(flash_msg: str = "", flash_error: bool = False):
     )
 
 
-@app.route("/")
-def entry_point():
-    if not has_accepted_terms():
-        return render_template_string(
-            PRIVACY_GATE_TEMPLATE,
-            terms_version=app.config["TERMS_VERSION"],
-        )
-    return redirect(url_for("auth_hub"))
+
 
 
 @app.post("/accept-terms")
