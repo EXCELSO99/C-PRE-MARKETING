@@ -8850,6 +8850,836 @@ def workspace_delete(task_id: str):
     tasks_list = _seed_user_workspace_tasks(user["username"])
     APP_STATE["workspace_tasks"][user["username"]] = [t for t in tasks_list if t["id"] != task_id]
     return redirect(url_for("workspace_hub", msg="Entregable eliminado del workspace."))
+CAPCUT_ASPECT_RATIOS = [
+    {
+        "id": "ratio-9-16",
+        "label": "9:16 Vertical",
+        "tag": "Reels / TikTok / Shorts",
+        "box_w": 154,
+        "box_h": 258,
+        "safe_zone_label": "Zona segura superior e inferior para textos y subtítulos",
+    },
+    {
+        "id": "ratio-1-1",
+        "label": "1:1 Cuadrado",
+        "tag": "Feed / Carrusel",
+        "box_w": 216,
+        "box_h": 216,
+        "safe_zone_label": "Margen equilibrado centrado para piezas de feed",
+    },
+    {
+        "id": "ratio-16-9",
+        "label": "16:9 Horizontal",
+        "tag": "YouTube / Portada",
+        "box_w": 268,
+        "box_h": 156,
+        "safe_zone_label": "Encuadre panorámico con foco principal lateral",
+    },
+]
+
+CAPCUT_FILTER_PRESETS = [
+    {
+        "id": "flt-clean-studio",
+        "name": "Limpio Estudio",
+        "css_filter": "contrast(1.04) saturate(1.08) brightness(1.02)",
+        "accent": "#38BDF8",
+    },
+    {
+        "id": "flt-high-punch",
+        "name": "Contraste Punch",
+        "css_filter": "contrast(1.18) saturate(1.22) brightness(1.03)",
+        "accent": "#FACC15",
+    },
+    {
+        "id": "flt-cinema-cool",
+        "name": "Cobalto Pro",
+        "css_filter": "contrast(1.10) saturate(0.95) hue-rotate(-8deg) brightness(0.98)",
+        "accent": "#0052CC",
+    },
+    {
+        "id": "flt-crimson-cut",
+        "name": "Corte Carmesí",
+        "css_filter": "contrast(1.14) saturate(1.26) brightness(1.01)",
+        "accent": "#EF4444",
+    },
+]
+
+CAPCUT_LAYER_TYPES = [
+    {"id": "hook-text", "label": "Capa Gancho", "default_text": "Abre fuerte en 2 segundos"},
+    {"id": "sub-caption", "label": "Capa Subtítulo", "default_text": "Idea clara, ritmo directo y sin relleno"},
+    {"id": "badge-tag", "label": "Capa Etiqueta", "default_text": "C-PRE · EDICIÓN PRO"},
+    {"id": "cta-end", "label": "Capa Cierre", "default_text": "Guarda y pruébalo hoy"},
+]
+
+CAPCUT_STYLES = """
+<style>
+  .capcut-hero-banner {
+    background: linear-gradient(150deg, #060913 0%, #0F172A 54%, #1E1B4B 100%);
+    color: #FFFFFF;
+    border-radius: 24px;
+    padding: 20px;
+    border: 1px solid rgba(129, 140, 248, 0.28);
+    box-shadow: 0 20px 46px rgba(2, 6, 23, 0.36);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .capcut-hero-banner h1,
+  .capcut-hero-banner h2 {
+    color: #FFFFFF;
+  }
+
+  .capcut-hero-banner p {
+    color: #CBD5E1;
+  }
+
+  .capcut-monitor-shell {
+    margin-top: 12px;
+    background: #070B14;
+    border-radius: 20px;
+    padding: 16px 12px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .capcut-canvas-frame {
+    position: relative;
+    width: 154px;
+    height: 258px;
+    border-radius: 18px;
+    background: linear-gradient(145deg, #0052CC 0%, #111827 55%, #D92D20 100%);
+    border: 2px solid rgba(255, 255, 255, 0.28);
+    box-shadow: 0 18px 36px rgba(0, 0, 0, 0.55);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 12px;
+    transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+                height 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+                filter 0.25s ease;
+  }
+
+  .capcut-rotor-corner {
+    position: absolute;
+    right: -18px;
+    top: -18px;
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    border: 2px dashed rgba(250, 204, 21, 0.65);
+    animation: cpreSpinCW 7s linear infinite;
+    pointer-events: none;
+  }
+
+  .capcut-preview-badge {
+    align-self: flex-start;
+    background: rgba(9, 13, 22, 0.78);
+    color: #FACC15;
+    border: 1px solid rgba(250, 204, 21, 0.45);
+    border-radius: 999px;
+    padding: 3px 9px;
+    font-size: 0.65rem;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+    z-index: 2;
+  }
+
+  .capcut-preview-headline {
+    color: #FFFFFF;
+    font-size: 0.92rem;
+    font-weight: 900;
+    line-height: 1.22;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.75);
+    z-index: 2;
+    text-align: center;
+  }
+
+  .capcut-preview-cta {
+    align-self: center;
+    background: #FFFFFF;
+    color: #0B1120;
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 0.68rem;
+    font-weight: 900;
+    z-index: 2;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+  }
+
+  .capcut-transport-row {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    width: 100%;
+    margin-top: 4px;
+  }
+
+  .capcut-transport-btn {
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.08);
+    color: #FFFFFF;
+    border-radius: 12px;
+    padding: 8px 6px;
+    font-size: 0.74rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .capcut-transport-btn.active {
+    background: #0052CC;
+    border-color: #60A5FA;
+    color: #FFFFFF;
+  }
+
+  .ratio-pills-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .ratio-choice-btn {
+    border: 1.5px solid var(--border-soft);
+    background: #F8FAFC;
+    color: var(--text-main);
+    border-radius: 13px;
+    padding: 9px 7px;
+    font-size: 0.74rem;
+    font-weight: 800;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .ratio-choice-btn.active {
+    border-color: var(--accent-blue);
+    background: rgba(0, 82, 204, 0.1);
+    color: var(--accent-blue);
+  }
+
+  .filter-swatches-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .filter-swatch-btn {
+    border: 1.5px solid var(--border-soft);
+    background: #FFFFFF;
+    color: var(--text-main);
+    border-radius: 13px;
+    padding: 9px 10px;
+    font-size: 0.78rem;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .filter-swatch-btn.active {
+    border-color: var(--accent-red);
+    background: rgba(217, 45, 32, 0.06);
+  }
+
+  .swatch-dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .timeline-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    margin-top: 12px;
+  }
+
+  .timeline-track-card {
+    background: #F8FAFC;
+    border: 1px solid var(--border-soft);
+    border-left: 4px solid var(--accent-blue);
+    border-radius: 15px;
+    padding: 12px;
+    transition: transform 0.2s ease, opacity 0.2s ease;
+  }
+
+  .timeline-track-card.muted-track {
+    opacity: 0.56;
+    border-left-color: #94A3B8;
+  }
+
+  .timeline-track-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .timeline-track-title {
+    font-size: 0.9rem;
+    font-weight: 900;
+    color: var(--text-main);
+  }
+
+  .timeline-bar-track {
+    width: 100%;
+    height: 10px;
+    border-radius: 999px;
+    background: #E2E8F0;
+    margin-top: 8px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .timeline-bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #0052CC 0%, #38BDF8 60%, #EF4444 100%);
+    transition: width 0.25s ease;
+  }
+
+  .capcut-slider-block {
+    margin-top: 10px;
+    background: #F8FAFC;
+    border: 1px solid var(--border-soft);
+    border-radius: 14px;
+    padding: 11px 12px;
+  }
+
+  .capcut-slider-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.8rem;
+    font-weight: 800;
+    color: var(--text-main);
+    margin-bottom: 6px;
+  }
+
+  .capcut-range-input {
+    width: 100%;
+    accent-color: var(--accent-blue);
+    cursor: pointer;
+  }
+</style>
+"""
+
+CAPCUT_LAYERS_TEMPLATE = """
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Capas y Vista Previa | C-PRE Marketing</title>
+  """ + BASE_STYLES + AUTH_STYLES + HOME_STYLES + NEWS_STYLES + CAMPAIGN_STYLES + STAGE16_STYLES + WORKSPACE_STYLES + CAPCUT_STYLES + """
+</head>
+<body data-sound-enabled="{{ '1' if stage16_cfg.click_sound else '0' }}"
+      data-music-enabled="{{ '1' if stage16_cfg.ambient_music else '0' }}"
+      data-track-id="{{ stage16_cfg.track_id }}"
+      data-volume="{{ stage16_cfg.volume_pct }}">
+  <div class="spark yellow"></div>
+  <div class="spark blue"></div>
+  <div class="spark red"></div>
+
+  <header class="top-header">
+    <div class="brand-title">C-PRE <span>MARKETING</span></div>
+    <form class="search-box" action="/search" method="get">
+      <input type="search" name="q" placeholder="Buscar..." aria-label="Buscar">
+    </form>
+  </header>
+
+  <main class="main-stage">
+    <section class="capcut-hero-banner">
+      <div class="badge-row">
+        <span class="pill-blue">ETAPA 18 · CAPAS Y MONTAJE</span>
+        <span class="pill-red">ESTILO EDITOR RÁPIDO</span>
+      </div>
+      <h1>Editor de Capas y Formatos</h1>
+      <p>
+        Ajusta relación de aspecto, aplica filtros visuales en vivo, controla el cabezal de reproducción y organiza tus capas de texto y cierre.
+      </p>
+
+      <div class="capcut-monitor-shell">
+        <div id="capcutLiveCanvas"
+             class="capcut-canvas-frame"
+             style="width: {{ active_ratio.box_w }}px; height: {{ active_ratio.box_h }}px; filter: {{ active_filter.css_filter }};">
+          <div class="capcut-rotor-corner"></div>
+          <span id="capcutCanvasBadge" class="capcut-preview-badge">{{ active_ratio.label }} · <span id="capcutTimeReadout">00:0{{ (editor_state.playhead_pct // 10) }}</span></span>
+          <div id="capcutCanvasHeadline" class="capcut-preview-headline">
+            {{ layers[0].text_content if layers else 'Gancho directo de apertura' }}
+          </div>
+          <div id="capcutCanvasCta" class="capcut-preview-cta">
+            {{ layers[-1].text_content if layers|length > 1 else 'Guarda y prueba hoy' }}
+          </div>
+        </div>
+
+        <div style="font-size:0.74rem; color:#93C5FD; font-weight:700; text-align:center;">
+          {{ active_ratio.safe_zone_label }}
+        </div>
+
+        <div class="capcut-transport-row">
+          <button type="button" id="capcutPlayBtn" class="capcut-transport-btn" onclick="cpreTogglePlayhead()">
+            ▶ Reproducir
+          </button>
+          <button type="button" class="capcut-transport-btn" onclick="cpreStepPlayhead(-10)">
+            ◀ -1.0s
+          </button>
+          <button type="button" class="capcut-transport-btn" onclick="cpreStepPlayhead(10)">
+            +1.0s ▶
+          </button>
+        </div>
+
+        <div class="capcut-slider-block" style="width:100%; background:rgba(255,255,255,0.06); border-color:rgba(255,255,255,0.14);">
+          <div class="capcut-slider-head" style="color:#E2E8F0;">
+            <span>Cabezal de línea de tiempo</span>
+            <span id="capcutPlayheadPctLabel">{{ editor_state.playhead_pct }}%</span>
+          </div>
+          <input id="capcutPlayheadRange"
+                 type="range"
+                 min="0"
+                 max="100"
+                 value="{{ editor_state.playhead_pct }}"
+                 class="capcut-range-input"
+                 oninput="cpreSyncPlayheadSlider(this.value)">
+        </div>
+      </div>
+
+      <div class="welcome-cta-row">
+        <a href="/doc-editor" class="btn-chip-blue">Ir a Redacción (Etapa 19) →</a>
+        <a href="/workspace" class="btn-chip-red">Volver a Workspace</a>
+      </div>
+    </section>
+
+    {% if flash_msg %}
+      <div class="flash-banner {{ 'flash-err' if flash_error else 'flash-ok' }}">
+        {{ flash_msg }}
+      </div>
+    {% endif %}
+
+    <section class="floating-panel">
+      <h2>Formato de lienzo y color</h2>
+      <div class="ratio-pills-grid">
+        {% for r in aspect_ratios %}
+          <button type="button"
+                  class="ratio-choice-btn {{ 'active' if editor_state.aspect_id == r.id else '' }}"
+                  onclick="cpreApplyRatioPreview('{{ r.id }}', {{ r.box_w }}, {{ r.box_h }}, '{{ r.label|e }}')">
+            {{ r.label }}
+          </button>
+        {% endfor %}
+      </div>
+
+      <div class="filter-swatches-grid">
+        {% for flt in filter_presets %}
+          <button type="button"
+                  class="filter-swatch-btn {{ 'active' if editor_state.filter_id == flt.id else '' }}"
+                  onclick="cpreApplyFilterPreview('{{ flt.id }}', '{{ flt.css_filter|e }}')">
+            <span>{{ flt.name }}</span>
+            <span class="swatch-dot" style="background: {{ flt.accent }};"></span>
+          </button>
+        {% endfor %}
+      </div>
+
+      <form class="form-stack" action="/studio-layers/config" method="post" style="margin-top:12px;">
+        <input id="formAspectId" type="hidden" name="aspect_id" value="{{ editor_state.aspect_id }}">
+        <input id="formFilterId" type="hidden" name="filter_id" value="{{ editor_state.filter_id }}">
+        <input id="formPlayheadPct" type="hidden" name="playhead_pct" value="{{ editor_state.playhead_pct }}">
+
+        <label style="font-size:0.8rem; font-weight:800; color:var(--text-muted);">Velocidad de reproducción ({{ editor_state.playback_speed }}x)</label>
+        <select class="select-field" name="playback_speed">
+          <option value="0.5" {{ 'selected' if editor_state.playback_speed == '0.5' else '' }}>Velocidad 0.5x · Lento / Detalle</option>
+          <option value="1.0" {{ 'selected' if editor_state.playback_speed == '1.0' else '' }}>Velocidad 1.0x · Estándar</option>
+          <option value="1.25" {{ 'selected' if editor_state.playback_speed == '1.25' else '' }}>Velocidad 1.25x · Dinámico</option>
+          <option value="1.5" {{ 'selected' if editor_state.playback_speed == '1.5' else '' }}>Velocidad 1.5x · Ritmo rápido</option>
+        </select>
+
+        <input class="input-field" type="text" name="project_label" maxlength="75" value="{{ editor_state.project_label }}" placeholder="Nombre del montaje (ej. Reel Gancho 2s)" required>
+
+        <button type="submit" class="btn-primary" style="margin-top:4px;">Guardar ajuste de lienzo y ritmo</button>
+      </form>
+    </section>
+
+    <section class="floating-panel">
+      <h2>Añadir nueva capa a la línea de tiempo</h2>
+      <form class="form-stack" action="/studio-layers/add" method="post" style="margin-top:10px;">
+        <select id="selectLayerKind" class="select-field" name="layer_kind" onchange="cpreFillLayerDefault()">
+          {% for lt in layer_types %}
+            <option value="{{ lt.id }}" data-sample="{{ lt.default_text }}">Tipo: {{ lt.label }}</option>
+          {% endfor %}
+        </select>
+
+        <input id="inputLayerText" class="input-field" type="text" name="text_content" maxlength="120" placeholder="Texto de la capa (ej. El error que mata tu alcance en 2s)" required>
+
+        <input class="input-field" type="number" name="duration_sec" min="1" max="30" value="4" placeholder="Duración en segundos (1-30)" required>
+
+        <button type="submit" class="btn-secondary-blue">Añadir capa al montaje</button>
+      </form>
+    </section>
+
+    <section class="floating-panel">
+      <div class="badge-row">
+        <span class="pill-blue">PILAS DE CAPAS</span>
+        <span class="pill-red">{{ layers|length }} CAPA(S) · {{ total_duration_sec }}s</span>
+      </div>
+      <h2>Línea de tiempo de capas</h2>
+
+      {% for ly in layers %}
+        <article class="timeline-track-card {{ 'muted-track' if ly.muted else '' }}">
+          <div class="timeline-track-head">
+            <span class="timeline-track-title">{{ ly.kind_label }} · {{ ly.duration_sec }}s</span>
+            <span class="pill-blue">{{ 'SILENCIADA' if ly.muted else 'ACTIVA' }}</span>
+          </div>
+
+          <p style="font-size:0.86rem; color:var(--text-main); font-weight:700; margin-top:5px;">
+            “{{ ly.text_content }}”
+          </p>
+
+          <div class="timeline-bar-track">
+            <div class="timeline-bar-fill" style="width: {{ ly.bar_pct }}%;"></div>
+          </div>
+
+          <div class="news-actions">
+            <form action="/studio-layers/mute/{{ ly.id }}" method="post" style="margin:0;">
+              <button type="submit" class="react-btn">
+                {{ 'Activar capa' if ly.muted else 'Ocultar / Silenciar' }}
+              </button>
+            </form>
+            <form action="/studio-layers/move-up/{{ ly.id }}" method="post" style="margin:0;">
+              <button type="submit" class="react-btn saved">↑ Subir</button>
+            </form>
+            <form action="/studio-layers/delete/{{ ly.id }}" method="post" style="margin:0;">
+              <button type="submit" class="react-btn liked">Quitar</button>
+            </form>
+          </div>
+        </article>
+      {% else %}
+        <p style="margin-top:8px;">No hay capas en la línea de tiempo. Añade una arriba para comenzar.</p>
+      {% endfor %}
+    </section>
+  </main>
+
+  <nav class="bottom-dock">
+    <a href="/home" class="dock-btn"><span>Inicio</span></a>
+    <a href="/news" class="dock-btn"><span>Noticias</span></a>
+    <a href="/studio" class="dock-btn active"><span>Estudio</span></a>
+    <a href="/profe-web" class="dock-btn"><span>Profe Web</span></a>
+    <a href="/profile" class="dock-btn"><span>Perfil</span></a>
+  </nav>
+
+  """ + STAGE16_RUNTIME_HTML_AND_JS + """
+
+  <script>
+  (function() {
+    let playheadVal = parseInt("{{ editor_state.playhead_pct }}", 10) || 0;
+    let playInterval = null;
+
+    function refreshPlayheadVisual() {
+      playheadVal = Math.max(0, Math.min(100, playheadVal));
+      const rangeEl = document.getElementById("capcutPlayheadRange");
+      const pctLbl = document.getElementById("capcutPlayheadPctLabel");
+      const formHidden = document.getElementById("formPlayheadPct");
+      const timeReadout = document.getElementById("capcutTimeReadout");
+
+      if (rangeEl) rangeEl.value = playheadVal;
+      if (pctLbl) pctLbl.textContent = playheadVal + "%";
+      if (formHidden) formHidden.value = playheadVal;
+      if (timeReadout) {
+        const tenths = Math.floor((playheadVal / 100) * 99);
+        const sec = Math.floor(tenths / 10);
+        const dec = tenths % 10;
+        timeReadout.textContent = "0" + sec + "." + dec + "s";
+      }
+    }
+
+    window.cpreSyncPlayheadSlider = function(val) {
+      playheadVal = parseInt(val, 10) || 0;
+      refreshPlayheadVisual();
+    };
+
+    window.cpreStepPlayhead = function(delta) {
+      playheadVal = (playheadVal + delta + 101) % 101;
+      refreshPlayheadVisual();
+    };
+
+    window.cpreTogglePlayhead = function() {
+      const btn = document.getElementById("capcutPlayBtn");
+      if (playInterval) {
+        clearInterval(playInterval);
+        playInterval = null;
+        if (btn) {
+          btn.textContent = "▶ Reproducir";
+          btn.classList.remove("active");
+        }
+        return;
+      }
+      if (btn) {
+        btn.textContent = "❚❚ Pausar";
+        btn.classList.add("active");
+      }
+      playInterval = setInterval(function() {
+        playheadVal += 4;
+        if (playheadVal > 100) playheadVal = 0;
+        refreshPlayheadVisual();
+      }, 180);
+    };
+
+    window.cpreApplyRatioPreview = function(ratioId, wPx, hPx, label) {
+      const frame = document.getElementById("capcutLiveCanvas");
+      const hid = document.getElementById("formAspectId");
+      if (frame) {
+        frame.style.width = wPx + "px";
+        frame.style.height = hPx + "px";
+      }
+      if (hid) hid.value = ratioId;
+      document.querySelectorAll(".ratio-choice-btn").forEach(function(b) {
+        b.classList.toggle("active", (b.textContent || "").trim() === label);
+      });
+    };
+
+    window.cpreApplyFilterPreview = function(filterId, cssFilterStr) {
+      const frame = document.getElementById("capcutLiveCanvas");
+      const hid = document.getElementById("formFilterId");
+      if (frame) {
+        frame.style.filter = cssFilterStr;
+      }
+      if (hid) hid.value = filterId;
+      const btns = document.querySelectorAll(".filter-swatch-btn");
+      btns.forEach(function(b, idx) {
+        const ids = ["flt-clean-studio", "flt-high-punch", "flt-cinema-cool", "flt-crimson-cut"];
+        b.classList.toggle("active", ids[idx] === filterId);
+      });
+    };
+
+    window.cpreFillLayerDefault = function() {
+      const sel = document.getElementById("selectLayerKind");
+      const inp = document.getElementById("inputLayerText");
+      if (!sel || !inp) return;
+      const opt = sel.options[sel.selectedIndex];
+      const sample = opt ? opt.getAttribute("data-sample") : "";
+      if (sample && !inp.value.trim()) {
+        inp.value = sample;
+      }
+    };
+
+    refreshPlayheadVisual();
+  })();
+  </script>
+</body>
+</html>
+"""
+
+
+def _default_capcut_state() -> dict:
+    return {
+        "project_label": "Montaje Gancho y Cierre Pro",
+        "aspect_id": "ratio-9-16",
+        "filter_id": "flt-clean-studio",
+        "playback_speed": "1.0",
+        "playhead_pct": 24,
+        "layers": [
+            {
+                "id": "ly-1",
+                "kind_id": "hook-text",
+                "kind_label": "Capa Gancho",
+                "text_content": "El error que mata tu alcance en el segundo 2",
+                "duration_sec": 3,
+                "muted": False,
+            },
+            {
+                "id": "ly-2",
+                "kind_id": "sub-caption",
+                "kind_label": "Capa Subtítulo",
+                "text_content": "Muestra el cambio real rápido y mantén el texto limpio",
+                "duration_sec": 6,
+                "muted": False,
+            },
+            {
+                "id": "ly-3",
+                "kind_id": "cta-end",
+                "kind_label": "Capa Cierre",
+                "text_content": "Guarda esta estructura y pruébala hoy",
+                "duration_sec": 3,
+                "muted": False,
+            },
+        ],
+    }
+
+
+def _get_or_init_capcut_state(username: str) -> dict:
+    store = APP_STATE.setdefault("capcut_editor_state", {})
+    if username not in store:
+        store[username] = _default_capcut_state()
+    return store[username]
+
+
+@app.get("/studio-layers")
+def studio_layers_hub():
+    if not has_accepted_terms():
+        return redirect(url_for("entry_point"))
+    user = get_active_session_user()
+    if not user:
+        return redirect(url_for("auth_hub", msg="Inicia sesión para usar el Editor de Capas."))
+
+    username = user["username"]
+    ed = _get_or_init_capcut_state(username)
+    active_ratio = next((r for r in CAPCUT_ASPECT_RATIOS if r["id"] == ed.get("aspect_id")), CAPCUT_ASPECT_RATIOS[0])
+    active_filter = next((f for f in CAPCUT_FILTER_PRESETS if f["id"] == ed.get("filter_id")), CAPCUT_FILTER_PRESETS[0])
+
+    raw_layers = ed.get("layers", [])
+    total_dur = sum(max(1, int(x.get("duration_sec", 3))) for x in raw_layers) or 1
+    enriched_layers = []
+    for item in raw_layers:
+        cp = dict(item)
+        dur = max(1, int(cp.get("duration_sec", 3)))
+        cp["duration_sec"] = dur
+        cp["bar_pct"] = min(100, max(18, int(round((dur / total_dur) * 100))))
+        enriched_layers.append(cp)
+
+    stage16_cfg = _get_or_init_stage16_config(username) if "_get_or_init_stage16_config" in globals() else _default_stage16_config()
+
+    return render_template_string(
+        CAPCUT_LAYERS_TEMPLATE,
+        editor_state=ed,
+        active_ratio=active_ratio,
+        active_filter=active_filter,
+        aspect_ratios=CAPCUT_ASPECT_RATIOS,
+        filter_presets=CAPCUT_FILTER_PRESETS,
+        layer_types=CAPCUT_LAYER_TYPES,
+        layers=enriched_layers,
+        total_duration_sec=sum(max(1, int(x.get("duration_sec", 3))) for x in raw_layers),
+        stage16_cfg=stage16_cfg,
+        flash_msg=request.args.get("msg", ""),
+        flash_error=request.args.get("err", "0") == "1",
+    )
+
+
+@app.post("/studio-layers/config")
+def studio_layers_save_config():
+    if not has_accepted_terms():
+        return redirect(url_for("entry_point"))
+    user = get_active_session_user()
+    if not user:
+        return redirect(url_for("auth_hub"))
+
+    ed = _get_or_init_capcut_state(user["username"])
+    aspect_id = (request.form.get("aspect_id") or "ratio-9-16").strip()
+    if any(r["id"] == aspect_id for r in CAPCUT_ASPECT_RATIOS):
+        ed["aspect_id"] = aspect_id
+
+    filter_id = (request.form.get("filter_id") or "flt-clean-studio").strip()
+    if any(f["id"] == filter_id for f in CAPCUT_FILTER_PRESETS):
+        ed["filter_id"] = filter_id
+
+    speed = (request.form.get("playback_speed") or "1.0").strip()
+    if speed in {"0.5", "1.0", "1.25", "1.5"}:
+        ed["playback_speed"] = speed
+
+    try:
+        ph = int(request.form.get("playhead_pct") or ed.get("playhead_pct", 0))
+    except ValueError:
+        ph = 0
+    ed["playhead_pct"] = max(0, min(100, ph))
+
+    proj_lbl = (request.form.get("project_label") or "").strip()[:75]
+    if proj_lbl:
+        ed["project_label"] = proj_lbl
+
+    return redirect(url_for("studio_layers_hub", msg="Configuración de formato, filtro y cabezal guardada."))
+
+
+@app.post("/studio-layers/add")
+def studio_layers_add():
+    if not has_accepted_terms():
+        return redirect(url_for("entry_point"))
+    user = get_active_session_user()
+    if not user:
+        return redirect(url_for("auth_hub"))
+
+    kind_id = (request.form.get("layer_kind") or "hook-text").strip()
+    kind_obj = next((lt for lt in CAPCUT_LAYER_TYPES if lt["id"] == kind_id), CAPCUT_LAYER_TYPES[0])
+    txt = (request.form.get("text_content") or "").strip()[:120]
+    try:
+        dur = int(request.form.get("duration_sec") or "4")
+    except ValueError:
+        dur = 4
+    dur = max(1, min(30, dur))
+
+    if len(txt) < 2:
+        return redirect(url_for("studio_layers_hub", msg="Escribe el texto de la capa antes de añadirla.", err=1))
+
+    ed = _get_or_init_capcut_state(user["username"])
+    layers = ed.setdefault("layers", [])
+    layers.append(
+        {
+            "id": f"ly-{int(datetime.now(timezone.utc).timestamp() * 1000)}",
+            "kind_id": kind_obj["id"],
+            "kind_label": kind_obj["label"],
+            "text_content": txt,
+            "duration_sec": dur,
+            "muted": False,
+        }
+    )
+    ed["layers"] = layers[:20]
+
+    return redirect(url_for("studio_layers_hub", msg="Capa añadida a la línea de tiempo."))
+
+
+@app.post("/studio-layers/mute/<layer_id>")
+def studio_layers_mute(layer_id: str):
+    if not has_accepted_terms():
+        return redirect(url_for("entry_point"))
+    user = get_active_session_user()
+    if not user:
+        return redirect(url_for("auth_hub"))
+
+    ed = _get_or_init_capcut_state(user["username"])
+    for ly in ed.get("layers", []):
+        if ly["id"] == layer_id:
+            ly["muted"] = not bool(ly.get("muted"))
+            break
+
+    return redirect(url_for("studio_layers_hub", msg="Visibilidad de la capa actualizada."))
+
+
+@app.post("/studio-layers/move-up/<layer_id>")
+def studio_layers_move_up(layer_id: str):
+    if not has_accepted_terms():
+        return redirect(url_for("entry_point"))
+    user = get_active_session_user()
+    if not user:
+        return redirect(url_for("auth_hub"))
+
+    ed = _get_or_init_capcut_state(user["username"])
+    layers = ed.get("layers", [])
+    for idx, ly in enumerate(layers):
+        if ly["id"] == layer_id and idx > 0:
+            layers[idx - 1], layers[idx] = layers[idx], layers[idx - 1]
+            break
+
+    return redirect(url_for("studio_layers_hub", msg="Orden de capa actualizado."))
+
+
+@app.post("/studio-layers/delete/<layer_id>")
+def studio_layers_delete(layer_id: str):
+    if not has_accepted_terms():
+        return redirect(url_for("entry_point"))
+    user = get_active_session_user()
+    if not user:
+        return redirect(url_for("auth_hub"))
+
+    ed = _get_or_init_capcut_state(user["username"])
+    ed["layers"] = [ly for ly in ed.get("layers", []) if ly["id"] != layer_id]
+    return redirect(url_for("studio_layers_hub", msg="Capa eliminada de la línea de tiempo."))
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
