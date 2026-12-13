@@ -9680,6 +9680,670 @@ def studio_layers_delete(layer_id: str):
     ed = _get_or_init_capcut_state(user["username"])
     ed["layers"] = [ly for ly in ed.get("layers", []) if ly["id"] != layer_id]
     return redirect(url_for("studio_layers_hub", msg="Capa eliminada de la línea de tiempo."))
+DOC_EDITOR_TEMPLATES_PRESET = [
+    {
+        "id": "doc-script-short",
+        "title": "Guion de Video Corto (Gancho + Cuerpo + CTA)",
+        "doc_type": "Guion de Video",
+        "headline": "Cómo abrir un video con impacto real en los primeros 2 segundos",
+        "body": (
+            "00:00 - 00:02 (Gancho): Muestra la diferencia visual directa o la pregunta clave que resuelve una duda real.\n"
+            "00:02 - 00:14 (Desarrollo): Explica el paso principal con frases cortas, ritmo ágil y un ejemplo concreto.\n"
+            "00:14 - 00:20 (Cierre): Resume la idea en una frase y deja un llamado a la acción claro y sencillo."
+        ),
+    },
+    {
+        "id": "doc-campaign-brief",
+        "title": "Brief Operativo de Lanzamiento",
+        "doc_type": "Brief de Campaña",
+        "headline": "Plan de ejecución y mensaje central de la campaña",
+        "body": (
+            "Objetivo principal: aumentar alcance calificado y generar guardados o respuestas directas.\n"
+            "Audiencia objetivo: creadores, emprendedores o lectores que buscan soluciones prácticas.\n"
+            "Entregables clave: pieza vertical principal, variante corta para historias y texto base de apoyo."
+        ),
+    },
+    {
+        "id": "doc-copy-pack",
+        "title": "Pack de Copy y Variantes de Título",
+        "doc_type": "Copys y Titulares",
+        "headline": "3 ángulos de titular para probar en tu próxima publicación",
+        "body": (
+            "Opción A (Directa): Haz esto antes de publicar para que tu mensaje no pase desapercibido.\n"
+            "Opción B (Contraste): La mayoría complica el inicio; así se ve una apertura limpia y clara.\n"
+            "Opción C (Reto): Prueba este enfoque hoy y compara cómo responde tu audiencia."
+        ),
+    },
+]
+
+DOC_BLOCK_KINDS = [
+    {"id": "heading", "label": "Título de Sección"},
+    {"id": "paragraph", "label": "Párrafo de Guion"},
+    {"id": "callout", "label": "Nota Clave / Gancho"},
+    {"id": "checklist", "label": "Punto de Acción"},
+]
+
+DOC_EDITOR_STYLES = """
+<style>
+  .word-hero-banner {
+    background: linear-gradient(150deg, #070B14 0%, #0F172A 54%, #1E3A8A 100%);
+    color: #FFFFFF;
+    border-radius: 24px;
+    padding: 20px;
+    border: 1px solid rgba(96, 165, 250, 0.28);
+    box-shadow: 0 20px 46px rgba(2, 6, 23, 0.36);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .word-hero-banner h1,
+  .word-hero-banner h2 {
+    color: #FFFFFF;
+  }
+
+  .word-hero-banner p {
+    color: #CBD5E1;
+  }
+
+  .word-telemetry-strip {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 7px;
+    margin-top: 14px;
+  }
+
+  .word-telemetry-tile {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 13px;
+    padding: 9px 6px;
+    text-align: center;
+  }
+
+  .word-telemetry-num {
+    font-size: 1.05rem;
+    font-weight: 900;
+    color: #FFFFFF;
+  }
+
+  .word-telemetry-lbl {
+    font-size: 0.64rem;
+    font-weight: 800;
+    color: #93C5FD;
+    text-transform: uppercase;
+    margin-top: 2px;
+  }
+
+  .word-sheet-paper {
+    background: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    border-radius: 18px;
+    padding: 20px 17px;
+    box-shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
+    transition: max-width 0.25s ease, padding 0.25s ease, box-shadow 0.25s ease;
+  }
+
+  .word-sheet-paper.focus-sheet {
+    border-color: var(--accent-blue);
+    box-shadow: 0 18px 42px rgba(0, 82, 204, 0.14);
+    padding: 24px 20px;
+  }
+
+  .word-sheet-title {
+    font-size: 1.24rem;
+    font-weight: 900;
+    color: #0F172A;
+    line-height: 1.25;
+    padding-bottom: 10px;
+    border-bottom: 2px solid #E2E8F0;
+    margin-bottom: 12px;
+  }
+
+  .word-block-item {
+    border-radius: 14px;
+    padding: 12px 13px;
+    margin-top: 10px;
+    border: 1px solid #E2E8F0;
+    background: #F8FAFC;
+    transition: transform 0.2s ease, border-color 0.2s ease;
+  }
+
+  .word-block-item:hover {
+    transform: translateY(-1px);
+    border-color: #93C5FD;
+  }
+
+  .word-block-item.kind-heading {
+    background: #EFF6FF;
+    border-left: 4px solid #0052CC;
+  }
+
+  .word-block-item.kind-callout {
+    background: #FEF2F2;
+    border-left: 4px solid #D92D20;
+  }
+
+  .word-block-item.kind-checklist {
+    background: #F0FDF4;
+    border-left: 4px solid #10B981;
+  }
+
+  .word-block-item.kind-paragraph {
+    background: #F8FAFC;
+    border-left: 4px solid #334155;
+  }
+
+  .word-block-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 5px;
+    font-size: 0.7rem;
+    font-weight: 800;
+    color: #475569;
+    text-transform: uppercase;
+  }
+
+  .word-block-text {
+    font-size: 0.9rem;
+    line-height: 1.56;
+    color: #0F172A;
+    white-space: pre-line;
+  }
+
+  .word-toolbar-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .word-tool-btn {
+    border: 1.5px solid var(--border-soft);
+    background: #F8FAFC;
+    color: var(--text-main);
+    border-radius: 13px;
+    padding: 9px 10px;
+    font-size: 0.78rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .word-tool-btn.active {
+    background: rgba(0, 82, 204, 0.11);
+    border-color: var(--accent-blue);
+    color: var(--accent-blue);
+  }
+
+  .word-preset-card {
+    background: #F8FAFC;
+    border: 1px solid var(--border-soft);
+    border-radius: 15px;
+    padding: 12px 13px;
+    margin-top: 10px;
+  }
+</style>
+"""
+
+DOC_EDITOR_TEMPLATE = """
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Redacción y Guiones | C-PRE Marketing</title>
+  """ + BASE_STYLES + AUTH_STYLES + HOME_STYLES + NEWS_STYLES + CAMPAIGN_STYLES + STAGE16_STYLES + WORKSPACE_STYLES + DOC_EDITOR_STYLES + """
+</head>
+<body data-sound-enabled="{{ '1' if stage16_cfg.click_sound else '0' }}"
+      data-music-enabled="{{ '1' if stage16_cfg.ambient_music else '0' }}"
+      data-track-id="{{ stage16_cfg.track_id }}"
+      data-volume="{{ stage16_cfg.volume_pct }}">
+  <div class="spark yellow"></div>
+  <div class="spark blue"></div>
+  <div class="spark red"></div>
+
+  <header class="top-header">
+    <div class="brand-title">C-PRE <span>MARKETING</span></div>
+    <form class="search-box" action="/search" method="get">
+      <input type="search" name="q" placeholder="Buscar..." aria-label="Buscar">
+    </form>
+  </header>
+
+  <main class="main-stage">
+    <section class="word-hero-banner">
+      <div class="badge-row">
+        <span class="pill-blue">ETAPA 19 · REDACCIÓN LIMPIA</span>
+        <span class="pill-red">ESTILO DOCUMENTO</span>
+      </div>
+      <h1>Editor de Guiones y Redacción</h1>
+      <p>
+        Redacta guiones, briefs y copys en una hoja limpia por bloques, con conteo de palabras, tiempo estimado de lectura y modo enfoque.
+      </p>
+
+      <div class="word-telemetry-strip">
+        <div class="word-telemetry-tile">
+          <div id="docWordCountVal" class="word-telemetry-num">{{ word_count }}</div>
+          <div class="word-telemetry-lbl">Palabras</div>
+        </div>
+        <div class="word-telemetry-tile">
+          <div id="docCharCountVal" class="word-telemetry-num">{{ char_count }}</div>
+          <div class="word-telemetry-lbl">Caracteres</div>
+        </div>
+        <div class="word-telemetry-tile">
+          <div id="docReadSecVal" class="word-telemetry-num">{{ read_seconds }}s</div>
+          <div class="word-telemetry-lbl">Lectura est.</div>
+        </div>
+        <div class="word-telemetry-tile">
+          <div class="word-telemetry-num">{{ blocks|length }}</div>
+          <div class="word-telemetry-lbl">Bloques</div>
+        </div>
+      </div>
+
+      <div class="welcome-cta-row">
+        <a href="/master-launch" class="btn-chip-blue">Ir a Cierre Maestro (Etapa 20) →</a>
+        <a href="/studio-layers" class="btn-chip-red">Volver a Capas</a>
+      </div>
+    </section>
+
+    {% if flash_msg %}
+      <div class="flash-banner {{ 'flash-err' if flash_error else 'flash-ok' }}">
+        {{ flash_msg }}
+      </div>
+    {% endif %}
+
+    <section class="floating-panel">
+      <h2>Configuración del documento</h2>
+      <div class="word-toolbar-row">
+        <button type="button" id="wordFocusBtn" class="word-tool-btn" onclick="cpreToggleDocFocus()">
+          Modo Enfoque Hoja
+        </button>
+        <button type="button" class="word-tool-btn" onclick="cpreCopyDocumentText()">
+          Copiar texto completo
+        </button>
+      </div>
+
+      <form class="form-stack" action="/doc-editor/meta" method="post" style="margin-top:12px;">
+        <input class="input-field" type="text" name="doc_title" maxlength="100" value="{{ doc_state.doc_title }}" placeholder="Título del documento o guion" required>
+        <input class="input-field" type="text" name="doc_category" maxlength="45" value="{{ doc_state.doc_category }}" placeholder="Tipo (ej. Guion 9:16, Brief, Copy)" required>
+        <button type="submit" class="btn-primary" style="margin-top:4px;">Actualizar encabezado del documento</button>
+      </form>
+    </section>
+
+    <section class="floating-panel">
+      <h2>Añadir bloque de redacción</h2>
+      <form class="form-stack" action="/doc-editor/block/add" method="post" style="margin-top:10px;">
+        <select class="select-field" name="block_kind">
+          {% for bk in block_kinds %}
+            <option value="{{ bk.id }}">Bloque: {{ bk.label }}</option>
+          {% endfor %}
+        </select>
+
+        <textarea id="newDocBlockText"
+                  class="textarea-field"
+                  name="content"
+                  maxlength="700"
+                  placeholder="Escribe aquí un gancho, párrafo de guion, nota estratégica o punto de checklist..."
+                  oninput="cpreRecalcLiveCounts()"
+                  required></textarea>
+
+        <button type="submit" class="btn-secondary-blue">Insertar bloque en la hoja</button>
+      </form>
+    </section>
+
+    <section class="floating-panel">
+      <div class="badge-row">
+        <span class="pill-blue">{{ doc_state.doc_category }}</span>
+        <span class="pill-red">HOJA ACTIVA</span>
+      </div>
+      <h2>Vista de documento</h2>
+
+      <div id="wordSheetPaper" class="word-sheet-paper">
+        <div id="wordSheetHeading" class="word-sheet-title">{{ doc_state.doc_title }}</div>
+
+        {% for blk in blocks %}
+          <article class="word-block-item kind-{{ blk.kind_id }}">
+            <div class="word-block-meta">
+              <span>#{{ loop.index }} · {{ blk.kind_label }}</span>
+              <span>{{ blk.word_count }} pal.</span>
+            </div>
+            <div class="word-block-text">{{ blk.content }}</div>
+
+            <div class="news-actions" style="margin-top:10px;">
+              <form action="/doc-editor/block/up/{{ blk.id }}" method="post" style="margin:0;">
+                <button type="submit" class="react-btn saved">↑ Subir</button>
+              </form>
+              <form action="/doc-editor/block/send-studio/{{ blk.id }}" method="post" style="margin:0;">
+                <button type="submit" class="react-btn">Enviar a Estudio</button>
+              </form>
+              <form action="/doc-editor/block/delete/{{ blk.id }}" method="post" style="margin:0;">
+                <button type="submit" class="react-btn liked">Borrar</button>
+              </form>
+            </div>
+          </article>
+        {% else %}
+          <p style="margin-top:8px;">Este documento está vacío. Añade un bloque arriba o carga una estructura base abajo.</p>
+        {% endfor %}
+      </div>
+      <span id="docCopyHint" style="display:block; margin-top:8px; font-size:0.76rem; font-weight:800; color:var(--accent-blue);"></span>
+    </section>
+
+    <section class="floating-panel">
+      <h2>Estructuras rápidas de redacción</h2>
+      <p>Carga una estructura lista para empezar a editar en tu hoja:</p>
+
+      {% for pr in preset_docs %}
+        <div class="word-preset-card">
+          <div class="campaign-card-top">
+            <strong style="font-size:0.9rem; color:var(--text-main);">{{ pr.title }}</strong>
+            <span class="pill-blue">{{ pr.doc_type }}</span>
+          </div>
+          <p style="font-size:0.81rem; margin-top:3px;">{{ pr.headline }}</p>
+          <form action="/doc-editor/load-preset/{{ pr.id }}" method="post" style="margin-top:8px;">
+            <button type="submit" class="react-btn saved">Cargar en la hoja</button>
+          </form>
+        </div>
+      {% endfor %}
+    </section>
+  </main>
+
+  <nav class="bottom-dock">
+    <a href="/home" class="dock-btn"><span>Inicio</span></a>
+    <a href="/news" class="dock-btn"><span>Noticias</span></a>
+    <a href="/studio" class="dock-btn active"><span>Estudio</span></a>
+    <a href="/profe-web" class="dock-btn"><span>Profe Web</span></a>
+    <a href="/profile" class="dock-btn"><span>Perfil</span></a>
+  </nav>
+
+  """ + STAGE16_RUNTIME_HTML_AND_JS + """
+
+  <script>
+  (function() {
+    const baseWords = parseInt("{{ word_count }}", 10) || 0;
+    const baseChars = parseInt("{{ char_count }}", 10) || 0;
+
+    window.cpreRecalcLiveCounts = function() {
+      const ta = document.getElementById("newDocBlockText");
+      const draftTxt = ta ? ta.value.trim() : "";
+      const extraWords = draftTxt ? draftTxt.split(/\\s+/).filter(Boolean).length : 0;
+      const extraChars = draftTxt.length;
+
+      const totalW = baseWords + extraWords;
+      const totalC = baseChars + extraChars;
+      const estSec = Math.max(3, Math.round((totalW / 145) * 60));
+
+      const wEl = document.getElementById("docWordCountVal");
+      const cEl = document.getElementById("docCharCountVal");
+      const sEl = document.getElementById("docReadSecVal");
+      if (wEl) wEl.textContent = totalW;
+      if (cEl) cEl.textContent = totalC;
+      if (sEl) sEl.textContent = estSec + "s";
+    };
+
+    window.cpreToggleDocFocus = function() {
+      const sheet = document.getElementById("wordSheetPaper");
+      const btn = document.getElementById("wordFocusBtn");
+      if (!sheet) return;
+      const active = sheet.classList.toggle("focus-sheet");
+      if (btn) btn.classList.toggle("active", active);
+    };
+
+    window.cpreCopyDocumentText = function() {
+      const heading = document.getElementById("wordSheetHeading");
+      const blocks = document.querySelectorAll(".word-block-text");
+      const hint = document.getElementById("docCopyHint");
+      const parts = [];
+      if (heading) parts.push(heading.textContent.trim());
+      blocks.forEach(function(b) {
+        parts.push(b.textContent.trim());
+      });
+      const fullText = parts.join("\n\n");
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(fullText).then(function() {
+          if (hint) hint.textContent = "Texto completo del documento copiado.";
+        }).catch(function() {
+          if (hint) hint.textContent = "Selecciona los bloques de la hoja para copiar.";
+        });
+      } else if (hint) {
+        hint.textContent = "Selecciona los bloques de la hoja para copiar.";
+      }
+    };
+  })();
+  </script>
+</body>
+</html>
+"""
+
+
+def _default_doc_editor_state() -> dict:
+    return {
+        "doc_title": "Guion Principal · Gancho, Valor y Cierre",
+        "doc_category": "Guion de Video",
+        "blocks": [
+            {
+                "id": "blk-1",
+                "kind_id": "heading",
+                "kind_label": "Título de Sección",
+                "content": "Apertura directa de 2 segundos",
+            },
+            {
+                "id": "blk-2",
+                "kind_id": "callout",
+                "kind_label": "Nota Clave / Gancho",
+                "content": "Si el primer segundo no muestra por qué importa, la audiencia desliza antes de escuchar el resto.",
+            },
+            {
+                "id": "blk-3",
+                "kind_id": "paragraph",
+                "kind_label": "Párrafo de Guion",
+                "content": "Presenta el cambio o solución en una frase clara, muestra el resultado en pantalla y mantén un ritmo constante sin rodeos.",
+            },
+            {
+                "id": "blk-4",
+                "kind_id": "checklist",
+                "kind_label": "Punto de Acción",
+                "content": "Revisar legibilidad del título, duración del gancho y llamado a la acción final antes de publicar.",
+            },
+        ],
+    }
+
+
+def _get_or_init_doc_editor_state(username: str) -> dict:
+    store = APP_STATE.setdefault("doc_editor_state", {})
+    if username not in store:
+        store[username] = _default_doc_editor_state()
+    return store[username]
+
+
+@app.get("/doc-editor")
+def doc_editor_hub():
+    if not has_accepted_terms():
+        return redirect(url_for("entry_point"))
+    user = get_active_session_user()
+    if not user:
+        return redirect(url_for("auth_hub", msg="Inicia sesión para abrir el Editor de Guiones."))
+
+    username = user["username"]
+    doc = _get_or_init_doc_editor_state(username)
+    raw_blocks = doc.get("blocks", [])
+
+    enriched_blocks = []
+    total_words = 0
+    total_chars = 0
+    for b in raw_blocks:
+        txt = str(b.get("content", ""))
+        w_cnt = len(txt.split()) if txt.strip() else 0
+        c_cnt = len(txt)
+        total_words += w_cnt
+        total_chars += c_cnt
+        cp = dict(b)
+        cp["word_count"] = w_cnt
+        enriched_blocks.append(cp)
+
+    read_seconds = max(3, int(round((total_words / 145.0) * 60))) if total_words else 0
+    stage16_cfg = _get_or_init_stage16_config(username) if "_get_or_init_stage16_config" in globals() else _default_stage16_config()
+
+    return render_template_string(
+        DOC_EDITOR_TEMPLATE,
+        doc_state=doc,
+        blocks=enriched_blocks,
+        block_kinds=DOC_BLOCK_KINDS,
+        preset_docs=DOC_EDITOR_TEMPLATES_PRESET,
+        word_count=total_words,
+        char_count=total_chars,
+        read_seconds=read_seconds,
+        stage16_cfg=stage16_cfg,
+        flash_msg=request.args.get("msg", ""),
+        flash_error=request.args.get("err", "0") == "1",
+    )
+
+
+@app.post("/doc-editor/meta")
+def doc_editor_save_meta():
+    if not has_accepted_terms():
+        return redirect(url_for("entry_point"))
+    user = get_active_session_user()
+    if not user:
+        return redirect(url_for("auth_hub"))
+
+    title = (request.form.get("doc_title") or "").strip()[:100]
+    category = (request.form.get("doc_category") or "").strip()[:45]
+    if len(title) < 3:
+        return redirect(url_for("doc_editor_hub", msg="Escribe un título válido para el documento.", err=1))
+
+    doc = _get_or_init_doc_editor_state(user["username"])
+    doc["doc_title"] = title
+    doc["doc_category"] = category or "Guion de Video"
+    return redirect(url_for("doc_editor_hub", msg="Encabezado del documento actualizado."))
+
+
+@app.post("/doc-editor/block/add")
+def doc_editor_add_block():
+    if not has_accepted_terms():
+        return redirect(url_for("entry_point"))
+    user = get_active_session_user()
+    if not user:
+        return redirect(url_for("auth_hub"))
+
+    kind_id = (request.form.get("block_kind") or "paragraph").strip()
+    kind_obj = next((k for k in DOC_BLOCK_KINDS if k["id"] == kind_id), DOC_BLOCK_KINDS[1])
+    content = (request.form.get("content") or "").strip()[:700]
+    if len(content) < 2:
+        return redirect(url_for("doc_editor_hub", msg="Escribe contenido antes de insertar el bloque.", err=1))
+
+    doc = _get_or_init_doc_editor_state(user["username"])
+    blocks = doc.setdefault("blocks", [])
+    blocks.append(
+        {
+            "id": f"blk-{int(datetime.now(timezone.utc).timestamp() * 1000)}",
+            "kind_id": kind_obj["id"],
+            "kind_label": kind_obj["label"],
+            "content": content,
+        }
+    )
+    doc["blocks"] = blocks[:35]
+    return redirect(url_for("doc_editor_hub", msg="Bloque añadido al documento."))
+
+
+@app.post("/doc-editor/block/up/<block_id>")
+def doc_editor_move_block_up(block_id: str):
+    if not has_accepted_terms():
+        return redirect(url_for("entry_point"))
+    user = get_active_session_user()
+    if not user:
+        return redirect(url_for("auth_hub"))
+
+    doc = _get_or_init_doc_editor_state(user["username"])
+    blocks = doc.get("blocks", [])
+    for idx, b in enumerate(blocks):
+        if b["id"] == block_id and idx > 0:
+            blocks[idx - 1], blocks[idx] = blocks[idx], blocks[idx - 1]
+            break
+    return redirect(url_for("doc_editor_hub", msg="Orden de bloque actualizado."))
+
+
+@app.post("/doc-editor/block/send-studio/<block_id>")
+def doc_editor_send_block_to_studio(block_id: str):
+    if not has_accepted_terms():
+        return redirect(url_for("entry_point"))
+    user = get_active_session_user()
+    if not user:
+        return redirect(url_for("auth_hub"))
+
+    doc = _get_or_init_doc_editor_state(user["username"])
+    target = next((b for b in doc.get("blocks", []) if b["id"] == block_id), None)
+    if not target:
+        return redirect(url_for("doc_editor_hub", msg="Bloque no encontrado.", err=1))
+
+    scene_default = STUDIO_SCENES[0] if "STUDIO_SCENES" in globals() and STUDIO_SCENES else {"id": "sc-1", "name": "Estudio"}
+    draft_item = {
+        "id": f"draft-doc-{int(datetime.now(timezone.utc).timestamp() * 1000)}",
+        "scene_id": scene_default["id"],
+        "scene_name": scene_default["name"],
+        "format_label": "Vertical 9:16",
+        "headline": target["content"][:90],
+        "subheadline": doc.get("doc_title", "Guion C-PRE")[:140],
+        "cta": "Guarda y comparte",
+        "saved_at": datetime.now(timezone.utc).isoformat(),
+    }
+    user_drafts = APP_STATE.setdefault("studio_drafts", {}).setdefault(user["username"], [])
+    user_drafts.insert(0, draft_item)
+    APP_STATE["studio_drafts"][user["username"]] = user_drafts[:20]
+
+    return redirect(url_for("studio_workspace", msg="Bloque enviado como borrador al Estudio Visual."))
+
+
+@app.post("/doc-editor/block/delete/<block_id>")
+def doc_editor_delete_block(block_id: str):
+    if not has_accepted_terms():
+        return redirect(url_for("entry_point"))
+    user = get_active_session_user()
+    if not user:
+        return redirect(url_for("auth_hub"))
+
+    doc = _get_or_init_doc_editor_state(user["username"])
+    doc["blocks"] = [b for b in doc.get("blocks", []) if b["id"] != block_id]
+    return redirect(url_for("doc_editor_hub", msg="Bloque eliminado del documento."))
+
+
+@app.post("/doc-editor/load-preset/<preset_id>")
+def doc_editor_load_preset(preset_id: str):
+    if not has_accepted_terms():
+        return redirect(url_for("entry_point"))
+    user = get_active_session_user()
+    if not user:
+        return redirect(url_for("auth_hub"))
+
+    chosen = next((p for p in DOC_EDITOR_TEMPLATES_PRESET if p["id"] == preset_id), None)
+    if not chosen:
+        return redirect(url_for("doc_editor_hub", msg="Estructura no encontrada.", err=1))
+
+    lines = [ln.strip() for ln in chosen["body"].splitlines() if ln.strip()]
+    new_blocks = [
+        {
+            "id": f"blk-pre-head-{int(datetime.now(timezone.utc).timestamp() * 1000)}",
+            "kind_id": "heading",
+            "kind_label": "Título de Sección",
+            "content": chosen["headline"],
+        }
+    ]
+    for idx, line in enumerate(lines):
+        new_blocks.append(
+            {
+                "id": f"blk-pre-{idx}-{int(datetime.now(timezone.utc).timestamp() * 1000)}",
+                "kind_id": "checklist" if "cierre" in line.lower() or "reto" in line.lower() else "paragraph",
+                "kind_label": "Punto de Acción" if "cierre" in line.lower() or "reto" in line.lower() else "Párrafo de Guion",
+                "content": line,
+            }
+        )
+
+    doc = _get_or_init_doc_editor_state(user["username"])
+    doc["doc_title"] = chosen["title"]
+    doc["doc_category"] = chosen["doc_type"]
+    doc["blocks"] = new_blocks[:35]
+
+    return redirect(url_for("doc_editor_hub", msg=f"Estructura '{chosen['title']}' cargada en la hoja."))
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
