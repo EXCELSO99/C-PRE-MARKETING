@@ -6953,6 +6953,448 @@ def export_import_json():
 
     _apply_workspace_bundle(user, parsed)
     return redirect(url_for("export_hub", msg="Respaldo importado y aplicado a tu cuenta."))
+HELP_MODULES_GUIDE = [
+    {
+        "route": "/home",
+        "tag": "ETAPA 3",
+        "title": "Inicio y Buscador",
+        "summary": "Explora el carrusel destacado, filtra módulos y busca campañas, plantillas o piezas agendadas.",
+    },
+    {
+        "route": "/news",
+        "tag": "ETAPA 4",
+        "title": "Noticias y Radar 3.5h",
+        "summary": "Consulta tendencias rotativas cada 3.5 horas, publica aportes moderados y reacciona con útil o guardar.",
+    },
+    {
+        "route": "/studio",
+        "tag": "ETAPA 5",
+        "title": "Estudio Visual",
+        "summary": "Cambia escenas de fondo, aplica plantillas rápidas, edita textos en vivo y guarda borradores.",
+    },
+    {
+        "route": "/roulette",
+        "tag": "ETAPA 6",
+        "title": "Ruleta Creativa",
+        "summary": "Gira para obtener ángulos de contenido, ganchos o retos y guarda tu historial de giros.",
+    },
+    {
+        "route": "/profe-web",
+        "tag": "ETAPA 7",
+        "title": "Profe Web IA",
+        "summary": "Consulta por ganchos, copys, planes de contenido o revisión creativa con soporte Gemini o guía local.",
+    },
+    {
+        "route": "/campaigns",
+        "tag": "ETAPA 8",
+        "title": "Gestor de Campañas",
+        "summary": "Crea campañas por canal y objetivo, suma avances numéricos, pausa o marca metas completadas.",
+    },
+    {
+        "route": "/templates",
+        "tag": "ETAPA 9",
+        "title": "Plantillas y Ganchos",
+        "summary": "Filtra estructuras base y propias, marca favoritas y envía ganchos directo al Estudio Visual.",
+    },
+    {
+        "route": "/calendar",
+        "tag": "ETAPA 10",
+        "title": "Calendario Editorial",
+        "summary": "Programa publicaciones por día y franja horaria y marca piezas como pendientes o publicadas.",
+    },
+    {
+        "route": "/analytics",
+        "tag": "ETAPA 11",
+        "title": "Analítica y Métricas",
+        "summary": "Revisa tu puntaje creativo, progreso de campañas, distribución por canal y recomendaciones.",
+    },
+    {
+        "route": "/profile",
+        "tag": "ETAPA 12",
+        "title": "Perfil y Portafolio",
+        "summary": "Edita tu rol, nicho y biografía y administra tus piezas destacadas en el portafolio.",
+    },
+    {
+        "route": "/settings",
+        "tag": "ETAPA 13",
+        "title": "Ajustes y Preferencias",
+        "summary": "Configura tema visual, densidad, ruta inicial, sonidos, audio ambiental y alertas.",
+    },
+    {
+        "route": "/export",
+        "tag": "ETAPA 14",
+        "title": "Exportación y Respaldo",
+        "summary": "Descarga paquetes JSON o TXT, crea snapshots internos y restaura o importa respaldos.",
+    },
+]
+
+HELP_TROUBLESHOOTING_ITEMS = [
+    {
+        "code": "DIAG-01",
+        "title": "Redirección al inicio o pantalla de acceso",
+        "fix": "Si no has aceptado los términos o la sesión no está activa, las rutas protegidas redirigen a la entrada o a /auth. Inicia sesión o revalida la sesión activa.",
+    },
+    {
+        "code": "DIAG-02",
+        "title": "Datos reiniciados tras recargar o reiniciar el servidor",
+        "fix": "El estado en memoria se mantiene mientras el proceso está activo. Usa /export para descargar tu JSON o crear un snapshot antes de probar cambios grandes.",
+    },
+    {
+        "code": "DIAG-03",
+        "title": "Profe Web responde en modo guía local",
+        "fix": "Cuando no hay GOOGLE_API_KEY configurada o no hay conexión externa, Profe Web entrega respuestas estructuradas locales sin bloquear el flujo.",
+    },
+    {
+        "code": "DIAG-04",
+        "title": "Error de validación al publicar, guardar o importar",
+        "fix": "Revisa longitudes mínimas de campos, formato numérico en metas/avances o estructura JSON válida con la clave 'app': 'C-PRE Marketing'.",
+    },
+]
+
+HELP_STYLES = """
+<style>
+  .help-hero {
+    background: linear-gradient(150deg, #090D16 0%, #111827 55%, #172554 100%);
+    color: #FFFFFF;
+    border-radius: 22px;
+    padding: 18px;
+    border: 1px solid rgba(56, 189, 248, 0.25);
+    box-shadow: 0 16px 36px rgba(15, 23, 42, 0.24);
+  }
+
+  .help-hero h1,
+  .help-hero h2 {
+    color: #FFFFFF;
+  }
+
+  .help-hero p {
+    color: #CBD5E1;
+  }
+
+  .diag-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 12px;
+  }
+
+  .diag-tile {
+    background: #F8FAFC;
+    border: 1px solid var(--border-soft);
+    border-radius: 15px;
+    padding: 12px;
+  }
+
+  .diag-tile-k {
+    font-size: 0.7rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  .diag-tile-v {
+    font-size: 1.05rem;
+    font-weight: 900;
+    color: var(--text-main);
+    margin-top: 4px;
+  }
+
+  .diag-tile-s {
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: var(--accent-blue);
+    margin-top: 2px;
+  }
+
+  .guide-module-card {
+    background: #F9FAFB;
+    border: 1px solid var(--border-soft);
+    border-left: 4px solid var(--accent-blue);
+    border-radius: 15px;
+    padding: 12px 14px;
+    margin-top: 10px;
+  }
+
+  .guide-module-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 4px;
+  }
+
+  .guide-module-title {
+    font-size: 0.92rem;
+    font-weight: 800;
+    color: var(--text-main);
+  }
+
+  .guide-route-link {
+    font-size: 0.78rem;
+    font-weight: 800;
+    color: var(--accent-blue);
+    text-decoration: none;
+  }
+
+  .diag-log-item {
+    background: #F8FAFC;
+    border: 1px solid var(--border-soft);
+    border-left: 4px solid var(--accent-red);
+    border-radius: 14px;
+    padding: 11px 13px;
+    margin-top: 9px;
+  }
+</style>
+"""
+
+HELP_HUB_TEMPLATE = """
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Centro de Ayuda y Diagnóstico | C-PRE Marketing</title>
+  """ + BASE_STYLES + AUTH_STYLES + HOME_STYLES + NEWS_STYLES + CAMPAIGN_STYLES + HELP_STYLES + """
+</head>
+<body>
+  <div class="spark yellow"></div>
+  <div class="spark blue"></div>
+  <div class="spark red"></div>
+
+  <header class="top-header">
+    <div class="brand-title">C-PRE <span>MARKETING</span></div>
+    <form class="search-box" action="/search" method="get">
+      <input type="search" name="q" placeholder="Buscar..." aria-label="Buscar">
+    </form>
+  </header>
+
+  <main class="main-stage">
+    <section class="help-hero">
+      <div class="badge-row">
+        <span class="pill-blue">ETAPA 15 · AYUDA Y DIAGNÓSTICO</span>
+        <span class="pill-red">CIERRE BLOQUE BASE</span>
+      </div>
+      <h1>Centro de Ayuda y Diagnóstico</h1>
+      <p>
+        Revisa el estado de salud de tu sesión, consulta los módulos disponibles y ejecuta diagnósticos rápidos antes de pasar a las etapas 16 a 20.
+      </p>
+      <div class="profe-status-strip">
+        <span>Usuario: <strong>@{{ username }}</strong></span>
+        <span>Rutas verificadas: <strong>{{ verified_routes }}/{{ total_routes }}</strong></span>
+        <span>Estado: <strong>{{ health_status }}</strong></span>
+      </div>
+    </section>
+
+    {% if flash_msg %}
+      <div class="flash-banner {{ 'flash-err' if flash_error else 'flash-ok' }}">
+        {{ flash_msg }}
+      </div>
+    {% endif %}
+
+    <section class="floating-panel">
+      <div class="campaign-card-top">
+        <h2 style="margin:0;">Diagnóstico rápido del sistema</h2>
+        <form action="/help/check" method="post" style="margin:0;">
+          <button type="submit" class="react-btn saved">Ejecutar verificación</button>
+        </form>
+      </div>
+
+      <div class="diag-grid-2">
+        <div class="diag-tile">
+          <div class="diag-tile-k">Términos y Sesión</div>
+          <div class="diag-tile-v">{{ 'OK · Activa' if session_ok else 'Pendiente' }}</div>
+          <div class="diag-tile-s">Proveedor: {{ provider_label }}</div>
+        </div>
+        <div class="diag-tile">
+          <div class="diag-tile-k">Motor Profe Web</div>
+          <div class="diag-tile-v">{{ 'Gemini API' if ai_key_ready else 'Guía Local' }}</div>
+          <div class="diag-tile-s">{{ 'Clave configurada' if ai_key_ready else 'Fallback activo' }}</div>
+        </div>
+        <div class="diag-tile">
+          <div class="diag-tile-k">Registros de Usuario</div>
+          <div class="diag-tile-v">{{ total_user_items }}</div>
+          <div class="diag-tile-s">Campañas, agenda y piezas</div>
+        </div>
+        <div class="diag-tile">
+          <div class="diag-tile-k">Radar de Noticias</div>
+          <div class="diag-tile-v">{{ news_posts_count }}</div>
+          <div class="diag-tile-s">Publicaciones en memoria</div>
+        </div>
+      </div>
+
+      <div class="module-check-list">
+        {% for chk in route_checks %}
+          <div class="module-check-row">
+            <span class="module-check-name">{{ chk.label }} ({{ chk.rule }})</span>
+            <span class="module-check-meta">{{ 'Registrada' if chk.present else 'No cargada' }}</span>
+          </div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="floating-panel">
+      <h2>Guía rápida de módulos (Etapas 3 a 14)</h2>
+      <p>Accesos directos a cada sección construida en la aplicación:</p>
+
+      {% for mod in modules_guide %}
+        <article class="guide-module-card">
+          <div class="guide-module-top">
+            <span class="guide-module-title">{{ mod.title }}</span>
+            <span class="pill-blue">{{ mod.tag }}</span>
+          </div>
+          <p style="font-size:0.82rem;">{{ mod.summary }}</p>
+          <div style="margin-top:6px;">
+            <a href="{{ mod.route }}" class="guide-route-link">Abrir {{ mod.route }} →</a>
+          </div>
+        </article>
+      {% endfor %}
+    </section>
+
+    <section class="floating-panel">
+      <h2>Solución rápida de incidencias</h2>
+      {% for item in troubleshooting %}
+        <div class="diag-log-item">
+          <div class="guide-module-top">
+            <strong style="font-size:0.88rem; color:var(--text-main);">{{ item.title }}</strong>
+            <span class="pill-red">{{ item.code }}</span>
+          </div>
+          <p style="font-size:0.81rem; margin-top:4px;">{{ item.fix }}</p>
+        </div>
+      {% endfor %}
+    </section>
+
+    <section class="floating-panel">
+      <div class="badge-row">
+        <span class="pill-blue">BITÁCORA DE VERIFICACIONES</span>
+        <span class="pill-red">{{ check_logs|length }} EJECUCIÓN(ES)</span>
+      </div>
+      <h2>Historial de diagnósticos</h2>
+
+      {% for log in check_logs %}
+        <div class="diag-log-item" style="border-left-color:var(--accent-blue);">
+          <div class="guide-module-top">
+            <strong style="font-size:0.86rem; color:var(--text-main);">{{ log.summary }}</strong>
+            <span class="pill-blue">{{ log.checked_at_short }}</span>
+          </div>
+          <p style="font-size:0.79rem; margin-top:3px;">{{ log.detail }}</p>
+        </div>
+      {% else %}
+        <p style="margin-top:8px;">Pulsa "Ejecutar verificación" arriba para registrar un chequeo completo de rutas y estado.</p>
+      {% endfor %}
+    </section>
+  </main>
+
+  <nav class="bottom-dock">
+    <a href="/home" class="dock-btn"><span>Inicio</span></a>
+    <a href="/news" class="dock-btn"><span>Noticias</span></a>
+    <a href="/studio" class="dock-btn"><span>Estudio</span></a>
+    <a href="/profe-web" class="dock-btn"><span>Profe Web</span></a>
+    <a href="/profile" class="dock-btn active"><span>Perfil</span></a>
+  </nav>
+</body>
+</html>
+"""
+
+
+def _collect_route_diagnostics() -> list:
+    expected = [
+        ("Inicio", "/home"),
+        ("Noticias", "/news"),
+        ("Estudio", "/studio"),
+        ("Ruleta", "/roulette"),
+        ("Profe Web", "/profe-web"),
+        ("Campañas", "/campaigns"),
+        ("Plantillas", "/templates"),
+        ("Calendario", "/calendar"),
+        ("Analítica", "/analytics"),
+        ("Perfil", "/profile"),
+        ("Ajustes", "/settings"),
+        ("Exportación", "/export"),
+        ("Ayuda", "/help"),
+    ]
+    registered_rules = {rule.rule for rule in app.url_map.iter_rules()}
+    out = []
+    for label, path in expected:
+        out.append({"label": label, "rule": path, "present": path in registered_rules})
+    return out
+
+
+@app.get("/help")
+def help_hub():
+    if not has_accepted_terms():
+        return redirect(url_for("entry_point"))
+    user = get_active_session_user()
+    if not user:
+        return redirect(url_for("auth_hub", msg="Inicia sesión para abrir el Centro de Ayuda."))
+
+    username = user["username"]
+    checks = _collect_route_diagnostics()
+    verified = sum(1 for c in checks if c["present"])
+    total_routes = len(checks)
+    health_status = "Operativo" if verified == total_routes else "Revisión"
+
+    total_user_items = (
+        len(APP_STATE.get("user_campaigns", {}).get(username, []))
+        + len(APP_STATE.get("studio_drafts", {}).get(username, []))
+        + len(APP_STATE.get("editorial_calendar", {}).get(username, []))
+        + len(APP_STATE.get("custom_templates", {}).get(username, []))
+    )
+
+    ai_key_ready = bool((app.config.get("GOOGLE_API_KEY") or os.environ.get("GOOGLE_API_KEY") or "").strip())
+    news_posts_count = len(NEWS_FEED_STATE.get("posts", [])) if "NEWS_FEED_STATE" in globals() else 0
+    check_logs = APP_STATE.setdefault("diagnostic_logs", {}).setdefault(username, [])
+
+    return render_template_string(
+        HELP_HUB_TEMPLATE,
+        username=username,
+        provider_label=user.get("provider", "C-PRE"),
+        session_ok=True,
+        verified_routes=verified,
+        total_routes=total_routes,
+        health_status=health_status,
+        total_user_items=total_user_items,
+        ai_key_ready=ai_key_ready,
+        news_posts_count=news_posts_count,
+        route_checks=checks,
+        modules_guide=HELP_MODULES_GUIDE,
+        troubleshooting=HELP_TROUBLESHOOTING_ITEMS,
+        check_logs=check_logs[:10],
+        flash_msg=request.args.get("msg", ""),
+        flash_error=request.args.get("err", "0") == "1",
+    )
+
+
+@app.post("/help/check")
+def help_run_diagnostic():
+    if not has_accepted_terms():
+        return redirect(url_for("entry_point"))
+    user = get_active_session_user()
+    if not user:
+        return redirect(url_for("auth_hub"))
+
+    checks = _collect_route_diagnostics()
+    verified = sum(1 for c in checks if c["present"])
+    total_routes = len(checks)
+    missing = [c["rule"] for c in checks if not c["present"]]
+
+    now_dt = datetime.now(timezone.utc)
+    log_entry = {
+        "id": f"diag-{int(now_dt.timestamp() * 1000)}",
+        "summary": f"Chequeo de rutas: {verified}/{total_routes} activas",
+        "detail": (
+            "Todas las rutas base de la aplicación están registradas correctamente."
+            if not missing
+            else f"Rutas pendientes de cargar: {', '.join(missing)}"
+        ),
+        "checked_at_short": now_dt.strftime("%H:%M:%S"),
+    }
+
+    logs = APP_STATE.setdefault("diagnostic_logs", {}).setdefault(user["username"], [])
+    logs.insert(0, log_entry)
+    APP_STATE["diagnostic_logs"][user["username"]] = logs[:15]
+
+    return redirect(url_for("help_hub", msg=f"Diagnóstico completado: {verified}/{total_routes} rutas verificadas."))
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
