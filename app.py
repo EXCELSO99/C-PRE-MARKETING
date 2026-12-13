@@ -4595,6 +4595,409 @@ def templates_delete_custom(tpl_id: str):
     fav_set.discard(tpl_id)
 
     return redirect(url_for("templates_hub", msg="Plantilla personalizada eliminada."))
+CALENDAR_DAYS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"]
+
+CALENDAR_SLOTS = [
+    "Mañana · 09:00",
+    "Mediodía · 12:30",
+    "Tarde · 16:00",
+    "Pico Noche · 20:00",
+]
+
+CALENDAR_STYLES = """
+<style>
+  .calendar-hero {
+    background: linear-gradient(145deg, #090D16 0%, #111827 56%, #0052CC 100%);
+    color: #FFFFFF;
+    border-radius: 22px;
+    padding: 18px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 16px 36px rgba(0, 82, 204, 0.22);
+  }
+
+  .calendar-hero h1,
+  .calendar-hero h2 {
+    color: #FFFFFF;
+  }
+
+  .calendar-hero p {
+    color: #E2E8F0;
+  }
+
+  .week-strip-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 6px;
+    margin-top: 10px;
+  }
+
+  .day-tab-link {
+    text-decoration: none;
+    text-align: center;
+    padding: 9px 4px;
+    border-radius: 12px;
+    background: #F3F4F6;
+    color: var(--text-main);
+    font-size: 0.78rem;
+    font-weight: 800;
+    border: 1.5px solid transparent;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+  }
+
+  .day-tab-link.active {
+    background: rgba(0, 82, 204, 0.12);
+    border-color: var(--accent-blue);
+    color: var(--accent-blue);
+  }
+
+  .day-count-dot {
+    font-size: 0.65rem;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: #FFFFFF;
+    color: var(--text-muted);
+  }
+
+  .day-tab-link.active .day-count-dot {
+    background: var(--accent-blue);
+    color: #FFFFFF;
+  }
+
+  .schedule-card {
+    background: rgba(255, 255, 255, 0.97);
+    border: 1px solid var(--border-soft);
+    border-radius: 18px;
+    padding: 15px;
+    box-shadow: 0 8px 22px rgba(17, 24, 39, 0.06);
+    animation: popIn 0.28s ease-out;
+  }
+
+  .schedule-card.done {
+    border-left: 4px solid #10B981;
+    opacity: 0.92;
+  }
+
+  .schedule-card.pending {
+    border-left: 4px solid var(--accent-red);
+  }
+
+  .schedule-time-pill {
+    font-size: 0.74rem;
+    font-weight: 800;
+    color: var(--accent-blue);
+    background: rgba(0, 82, 204, 0.1);
+    padding: 4px 10px;
+    border-radius: 999px;
+  }
+</style>
+"""
+
+CALENDAR_HUB_TEMPLATE = """
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Calendario Editorial | C-PRE Marketing</title>
+  """ + BASE_STYLES + AUTH_STYLES + HOME_STYLES + NEWS_STYLES + CAMPAIGN_STYLES + CALENDAR_STYLES + """
+</head>
+<body>
+  <div class="spark yellow"></div>
+  <div class="spark blue"></div>
+  <div class="spark red"></div>
+
+  <header class="top-header">
+    <div class="brand-title">C-PRE <span>MARKETING</span></div>
+    <form class="search-box" action="/search" method="get">
+      <input type="search" name="q" placeholder="Buscar..." aria-label="Buscar">
+    </form>
+  </header>
+
+  <main class="main-stage">
+    <section class="calendar-hero">
+      <div class="badge-row">
+        <span class="pill-blue">ETAPA 10 · CALENDARIO</span>
+        <span class="pill-red">PLAN SEMANAL</span>
+      </div>
+      <h1>Calendario Editorial</h1>
+      <p>
+        Programa tus piezas por día, franja horaria y canal para mantener ritmo constante sin improvisar.
+      </p>
+      <div class="profe-status-strip">
+        <span>Programadas: <strong>{{ total_scheduled }}</strong></span>
+        <span>Publicadas: <strong>{{ done_count }}</strong></span>
+        <span>Día: <strong>{{ selected_day }}</strong></span>
+      </div>
+    </section>
+
+    {% if flash_msg %}
+      <div class="flash-banner {{ 'flash-err' if flash_error else 'flash-ok' }}">
+        {{ flash_msg }}
+      </div>
+    {% endif %}
+
+    <section class="floating-panel">
+      <h2>Programar publicación</h2>
+      <form class="form-stack" action="/calendar/add" method="post" style="margin-top:10px;">
+        <select class="select-field" name="day_name">
+          {% for d in days %}
+            <option value="{{ d }}" {{ 'selected' if d == selected_day else '' }}>Día: {{ d }}</option>
+          {% endfor %}
+        </select>
+
+        <select class="select-field" name="time_slot">
+          {% for sl in slots %}
+            <option value="{{ sl }}">Franja: {{ sl }}</option>
+          {% endfor %}
+        </select>
+
+        <select class="select-field" name="channel">
+          {% for ch in channels %}
+            <option value="{{ ch }}">Canal: {{ ch }}</option>
+          {% endfor %}
+        </select>
+
+        <input class="input-field" type="text" name="piece_title" maxlength="95" placeholder="Título o tema de la pieza (ej. Gancho 3s sobre edición)" required>
+
+        <textarea class="textarea-field" name="notes" maxlength="280" placeholder="Nota de apoyo: audio, encuadre, gancho o enlace..." required></textarea>
+
+        <button type="submit" class="btn-primary" style="margin-top:4px;">Añadir al calendario</button>
+      </form>
+    </section>
+
+    <section class="floating-panel" style="padding:14px;">
+      <div class="campaign-card-top">
+        <h2 style="margin:0;">Vista por día de la semana</h2>
+        <a href="/calendar?day=Todos" style="font-size:0.78rem; font-weight:800; color:var(--accent-blue); text-decoration:none;">
+          Ver semana completa
+        </a>
+      </div>
+
+      <div class="week-strip-grid">
+        {% for item in day_tabs %}
+          <a href="/calendar?day={{ item.day }}"
+             class="day-tab-link {{ 'active' if selected_day == item.day else '' }}">
+            <span>{{ item.day }}</span>
+            <span class="day-count-dot">{{ item.count }}</span>
+          </a>
+        {% endfor %}
+      </div>
+    </section>
+
+    {% for entry in entries %}
+      <article class="schedule-card {{ 'done' if entry.is_done else 'pending' }}">
+        <div class="campaign-card-top">
+          <span class="schedule-time-pill">{{ entry.day_name }} · {{ entry.time_slot }}</span>
+          <span class="status-badge {{ 'status-completed' if entry.is_done else 'status-active' }}">
+            {{ 'Publicada' if entry.is_done else 'Pendiente' }}
+          </span>
+        </div>
+
+        <div class="badge-row">
+          <span class="pill-blue">{{ entry.channel }}</span>
+        </div>
+
+        <h2 style="margin-top:4px;">{{ entry.piece_title }}</h2>
+        <p style="font-size:0.84rem;">{{ entry.notes }}</p>
+
+        <div class="news-actions">
+          <form action="/calendar/toggle/{{ entry.id }}" method="post" style="margin:0;">
+            <button type="submit" class="react-btn saved">
+              {{ 'Marcar pendiente' if entry.is_done else '✓ Marcar publicada' }}
+            </button>
+          </form>
+          <form action="/calendar/delete/{{ entry.id }}" method="post" style="margin:0;">
+            <button type="submit" class="react-btn liked">Eliminar</button>
+          </form>
+        </div>
+      </article>
+    {% else %}
+      <section class="floating-panel">
+        <h2>Sin piezas programadas en "{{ selected_day }}"</h2>
+        <p>Agrega una publicación arriba o cambia a otro día de la semana para revisar tu agenda.</p>
+      </section>
+    {% endfor %}
+  </main>
+
+  <nav class="bottom-dock">
+    <a href="/home" class="dock-btn"><span>Inicio</span></a>
+    <a href="/news" class="dock-btn"><span>Noticias</span></a>
+    <a href="/studio" class="dock-btn"><span>Estudio</span></a>
+    <a href="/profe-web" class="dock-btn"><span>Profe Web</span></a>
+    <a href="/profile" class="dock-btn active"><span>Perfil</span></a>
+  </nav>
+</body>
+</html>
+"""
+
+
+def _seed_user_calendar(username: str) -> list:
+    store = APP_STATE.setdefault("editorial_calendar", {})
+    if username not in store:
+        now_iso = datetime.now(timezone.utc).isoformat()
+        store[username] = [
+            {
+                "id": "cal-init-1",
+                "day_name": "Lun",
+                "time_slot": "Mañana · 09:00",
+                "channel": "TikTok",
+                "piece_title": "Gancho rápido de apertura en 2 segundos",
+                "notes": "Mostrar corte visual directo y cerrar con pregunta corta.",
+                "is_done": False,
+                "created_at": now_iso,
+            },
+            {
+                "id": "cal-init-2",
+                "day_name": "Mié",
+                "time_slot": "Tarde · 16:00",
+                "channel": "Instagram",
+                "piece_title": "Carrusel de errores comunes y cómo corregirlos",
+                "notes": "Usar escena editorial clara y CTA enfocado en guardar.",
+                "is_done": True,
+                "created_at": now_iso,
+            },
+            {
+                "id": "cal-init-3",
+                "day_name": "Vie",
+                "time_slot": "Pico Noche · 20:00",
+                "channel": "YouTube",
+                "piece_title": "Resumen semanal de estrategia y pruebas",
+                "notes": "Destacar lo que mejor funcionó y qué ajustar la próxima semana.",
+                "is_done": False,
+                "created_at": now_iso,
+            },
+        ]
+    return store[username]
+
+
+@app.get("/calendar")
+def calendar_hub():
+    if not has_accepted_terms():
+        return redirect(url_for("entry_point"))
+    user = get_active_session_user()
+    if not user:
+        return redirect(url_for("auth_hub", msg="Inicia sesión para ver tu Calendario Editorial."))
+
+    entries_all = _seed_user_calendar(user["username"])
+    selected_day = (request.args.get("day") or "Todos").strip()
+    valid_days_set = set(CALENDAR_DAYS) | {"Todos"}
+    if selected_day not in valid_days_set:
+        selected_day = "Todos"
+
+    day_tabs = []
+    for d in CALENDAR_DAYS:
+        day_tabs.append(
+            {
+                "day": d,
+                "count": sum(1 for item in entries_all if item["day_name"] == d),
+            }
+        )
+
+    if selected_day == "Todos":
+        filtered = entries_all
+    else:
+        filtered = [item for item in entries_all if item["day_name"] == selected_day]
+
+    done_count = sum(1 for item in entries_all if item.get("is_done"))
+
+    return render_template_string(
+        CALENDAR_HUB_TEMPLATE,
+        days=CALENDAR_DAYS,
+        slots=CALENDAR_SLOTS,
+        channels=CAMPAIGN_CHANNELS,
+        day_tabs=day_tabs,
+        selected_day=selected_day,
+        entries=filtered,
+        total_scheduled=len(entries_all),
+        done_count=done_count,
+        flash_msg=request.args.get("msg", ""),
+        flash_error=request.args.get("err", "0") == "1",
+    )
+
+
+@app.post("/calendar/add")
+def calendar_add_entry():
+    if not has_accepted_terms():
+        return redirect(url_for("entry_point"))
+    user = get_active_session_user()
+    if not user:
+        return redirect(url_for("auth_hub"))
+
+    day_name = (request.form.get("day_name") or "Lun").strip()
+    if day_name not in CALENDAR_DAYS:
+        day_name = "Lun"
+
+    time_slot = (request.form.get("time_slot") or CALENDAR_SLOTS[0]).strip()
+    if time_slot not in CALENDAR_SLOTS:
+        time_slot = CALENDAR_SLOTS[0]
+
+    channel = (request.form.get("channel") or "Multiplataforma").strip()
+    if channel not in CAMPAIGN_CHANNELS:
+        channel = "Multiplataforma"
+
+    piece_title = (request.form.get("piece_title") or "").strip()
+    notes = (request.form.get("notes") or "").strip()
+
+    if len(piece_title) < 3 or len(notes) < 4:
+        return redirect(
+            url_for(
+                "calendar_hub",
+                day=day_name,
+                msg="Escribe un título y una nota breve para programar la pieza.",
+                err=1,
+            )
+        )
+
+    entries_list = _seed_user_calendar(user["username"])
+    new_entry = {
+        "id": f"cal-{int(datetime.now(timezone.utc).timestamp() * 1000)}",
+        "day_name": day_name,
+        "time_slot": time_slot,
+        "channel": channel,
+        "piece_title": piece_title[:95],
+        "notes": notes[:280],
+        "is_done": False,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    }
+    entries_list.insert(0, new_entry)
+    APP_STATE["editorial_calendar"][user["username"]] = entries_list[:50]
+
+    return redirect(url_for("calendar_hub", day=day_name, msg="Publicación añadida al calendario."))
+
+
+@app.post("/calendar/toggle/<entry_id>")
+def calendar_toggle_entry(entry_id: str):
+    if not has_accepted_terms():
+        return redirect(url_for("entry_point"))
+    user = get_active_session_user()
+    if not user:
+        return redirect(url_for("auth_hub"))
+
+    entries_list = _seed_user_calendar(user["username"])
+    for item in entries_list:
+        if item["id"] == entry_id:
+            item["is_done"] = not bool(item.get("is_done"))
+            break
+
+    return redirect(url_for("calendar_hub", msg="Estado de publicación actualizado."))
+
+
+@app.post("/calendar/delete/<entry_id>")
+def calendar_delete_entry(entry_id: str):
+    if not has_accepted_terms():
+        return redirect(url_for("entry_point"))
+    user = get_active_session_user()
+    if not user:
+        return redirect(url_for("auth_hub"))
+
+    entries_list = _seed_user_calendar(user["username"])
+    APP_STATE["editorial_calendar"][user["username"]] = [
+        item for item in entries_list if item["id"] != entry_id
+    ]
+    return redirect(url_for("calendar_hub", msg="Entrada eliminada del calendario."))
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
