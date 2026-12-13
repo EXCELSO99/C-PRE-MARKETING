@@ -1793,6 +1793,460 @@ def global_search():
         categories=categories,
         results=matched,
     )
+from datetime import timedelta
+
+NEWS_FEED_STATE = {
+    "last_refresh": datetime.now(timezone.utc),
+    "cycle_index": 0,
+    "posts": [
+        {
+            "id": "post-101",
+            "author": "@cpre_oficial",
+            "badge": "OFICIAL",
+            "category": "Algoritmo",
+            "title": "Retención en los primeros 2.5 segundos: el nuevo estándar en video corto",
+            "body": "Los clips que combinan un cambio de plano en el segundo 2 con texto de alto contraste están logrando hasta un 38% más de reproducción completa.",
+            "likes": 42,
+            "saves": 19,
+            "created_at": datetime.now(timezone.utc).isoformat(),
+            "status": "approved",
+        },
+        {
+            "id": "post-102",
+            "author": "@cpre_radar",
+            "badge": "TENDENCIA",
+            "category": "Estrategia",
+            "title": "Carruseles educativos con cierre de pregunta generan 3x más comentarios",
+            "body": "En lugar de pedir que te sigan al final, cierra la última lámina con una pregunta dividida en dos opciones claras para activar el debate.",
+            "likes": 31,
+            "saves": 24,
+            "created_at": datetime.now(timezone.utc).isoformat(),
+            "status": "approved",
+        },
+        {
+            "id": "post-103",
+            "author": "@cpre_lab",
+            "badge": "DATOS",
+            "category": "Conversión",
+            "title": "Por qué los enlaces directos en biografía con llamada única convierten mejor",
+            "body": "Reducir de 6 botones a 1 oferta principal incrementa los clics reales hacia WhatsApp o tienda en cuentas en crecimiento.",
+            "likes": 27,
+            "saves": 15,
+            "created_at": datetime.now(timezone.utc).isoformat(),
+            "status": "approved",
+        },
+    ],
+    "scheduled_rotations": [
+        {
+            "badge": "RADAR 3.5H",
+            "category": "Audio y Ritmo",
+            "title": "Cortes al ritmo del beat suben la tasa de repetición en Reels y TikTok",
+            "body": "Sincronizar transiciones visuales con golpes de audio mantiene la atención incluso sin subtítulos largos.",
+        },
+        {
+            "badge": "RADAR 3.5H",
+            "category": "Marca Personal",
+            "title": "El formato 'Proceso real vs Resultado final' lidera el alcance orgánico",
+            "body": "Mostrar cómo armas tu idea desde cero genera más confianza que publicar únicamente el diseño terminado.",
+        },
+        {
+            "badge": "RADAR 3.5H",
+            "category": "Copywriting",
+            "title": "Fórmula Problema + Error común + Solución en 15 segundos",
+            "body": "Estructura tus guiones cortos atacando el error que todos cometen antes de dar tu recomendación clave.",
+        },
+    ],
+}
+
+BANNED_MODERATION_WORDS = {
+    "estafa",
+    "fraude",
+    "spam",
+    "hackear",
+    "phishing",
+    "odio",
+    "insulto",
+    "violencia",
+    "pornografia",
+    "xxx",
+}
+
+NEWS_STYLES = """
+<style>
+  .news-meta-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border-soft);
+    font-size: 0.78rem;
+    color: var(--text-muted);
+  }
+
+  .news-card {
+    background: rgba(255, 255, 255, 0.96);
+    border: 1px solid var(--border-soft);
+    border-radius: 18px;
+    padding: 16px;
+    box-shadow: 0 8px 22px rgba(17, 24, 39, 0.05);
+    animation: popIn 0.3s ease-out;
+  }
+
+  .news-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  .news-author {
+    font-size: 0.8rem;
+    font-weight: 800;
+    color: var(--accent-blue);
+  }
+
+  .news-actions {
+    margin-top: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .react-btn {
+    border: 1px solid var(--border-soft);
+    background: #F9FAFB;
+    color: var(--text-main);
+    border-radius: 10px;
+    padding: 6px 11px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .react-btn.liked {
+    border-color: var(--accent-red);
+    background: rgba(217, 45, 32, 0.08);
+    color: var(--accent-red);
+  }
+
+  .react-btn.saved {
+    border-color: var(--accent-blue);
+    background: rgba(0, 82, 204, 0.08);
+    color: var(--accent-blue);
+  }
+
+  .textarea-field {
+    width: 100%;
+    min-height: 82px;
+    padding: 11px 13px;
+    border-radius: 12px;
+    border: 1.5px solid var(--border-soft);
+    background: #F9FAFB;
+    font-size: 0.9rem;
+    color: var(--text-main);
+    resize: vertical;
+    outline: none;
+  }
+
+  .textarea-field:focus {
+    border-color: var(--accent-blue);
+    background: #FFFFFF;
+  }
+
+  .select-field {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 12px;
+    border: 1.5px solid var(--border-soft);
+    background: #F9FAFB;
+    font-size: 0.88rem;
+    color: var(--text-main);
+    outline: none;
+  }
+</style>
+"""
+
+NEWS_FEED_TEMPLATE = """
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Noticias y Tendencias | C-PRE Marketing</title>
+  """ + BASE_STYLES + AUTH_STYLES + HOME_STYLES + NEWS_STYLES + """
+</head>
+<body>
+  <div class="spark yellow"></div>
+  <div class="spark blue"></div>
+  <div class="spark red"></div>
+
+  <header class="top-header">
+    <div class="brand-title">C-PRE <span>MARKETING</span></div>
+    <form class="search-box" action="/search" method="get">
+      <input type="search" name="q" placeholder="Buscar..." aria-label="Buscar">
+    </form>
+  </header>
+
+  <main class="main-stage">
+    <section class="floating-panel">
+      <div class="badge-row">
+        <span class="pill-blue">ETAPA 4 · FEED RADAR</span>
+        <span class="pill-red">CICLO CADA 3.5 HORAS</span>
+      </div>
+      <h1>Noticias y Tendencias</h1>
+      <p>
+        Actualizaciones estratégicas de marketing digital y aportes verificados de la comunidad C-PRE.
+      </p>
+      <div class="news-meta-bar">
+        <span>Próxima rotación automática en: <strong>{{ next_refresh_str }}</strong></span>
+        <form action="/news/refresh" method="post" style="margin:0;">
+          <button type="submit" class="react-btn saved">Sincronizar radar</button>
+        </form>
+      </div>
+    </section>
+
+    {% if flash_msg %}
+      <div class="flash-banner {{ 'flash-err' if flash_error else 'flash-ok' }}">
+        {{ flash_msg }}
+      </div>
+    {% endif %}
+
+    <section class="floating-panel">
+      <div class="badge-row">
+        <span class="pill-blue">PUBLICAR APORTE</span>
+        <span class="pill-red">MODERACIÓN ACTIVA</span>
+      </div>
+      <h2>Comparte un tip o caso de marketing</h2>
+      <form class="form-stack" action="/news/publish" method="post" style="margin-top:10px;">
+        <select class="select-field" name="category">
+          <option value="Estrategia">Categoría: Estrategia</option>
+          <option value="Algoritmo">Categoría: Algoritmo</option>
+          <option value="Conversión">Categoría: Conversión</option>
+          <option value="Diseño">Categoría: Diseño</option>
+        </select>
+        <input class="input-field" type="text" name="title" maxlength="110" placeholder="Título claro y directo de tu aporte" required>
+        <textarea class="textarea-field" name="body" maxlength="420" placeholder="Explica tu idea, resultado o consejo práctico (sin enlaces sospechosos ni spam)..." required></textarea>
+        <button type="submit" class="btn-primary" style="margin-top:4px;">Publicar en el feed</button>
+      </form>
+    </section>
+
+    <div class="filter-chips">
+      {% for cat in categories %}
+        <a href="/news?cat={{ cat }}" class="filter-chip {{ 'active' if active_cat == cat else '' }}">{{ cat }}</a>
+      {% endfor %}
+    </div>
+
+    {% for post in posts %}
+      <article class="news-card">
+        <div class="news-card-head">
+          <span class="news-author">{{ post.author }}</span>
+          <div class="badge-row" style="margin-bottom:0;">
+            <span class="pill-blue">{{ post.category }}</span>
+            <span class="pill-red">{{ post.badge }}</span>
+          </div>
+        </div>
+        <h2>{{ post.title }}</h2>
+        <p>{{ post.body }}</p>
+        <div class="news-actions">
+          <form action="/news/react/{{ post.id }}/like" method="post" style="margin:0;">
+            <button type="submit" class="react-btn {{ 'liked' if post.user_liked else '' }}">
+              ♥ Útil ({{ post.likes }})
+            </button>
+          </form>
+          <form action="/news/react/{{ post.id }}/save" method="post" style="margin:0;">
+            <button type="submit" class="react-btn {{ 'saved' if post.user_saved else '' }}">
+              ★ Guardar ({{ post.saves }})
+            </button>
+          </form>
+        </div>
+      </article>
+    {% else %}
+      <section class="floating-panel">
+        <h2>Sin publicaciones en esta categoría</h2>
+        <p>Selecciona "Todos" o publica el primer aporte en esta sección.</p>
+      </section>
+    {% endfor %}
+  </main>
+
+  <nav class="bottom-dock">
+    <a href="/home" class="dock-btn"><span>Inicio</span></a>
+    <a href="/news" class="dock-btn active"><span>Noticias</span></a>
+    <a href="/studio" class="dock-btn"><span>Estudio</span></a>
+    <a href="/profe-web" class="dock-btn"><span>Profe Web</span></a>
+    <a href="/profile" class="dock-btn"><span>Perfil</span></a>
+  </nav>
+</body>
+</html>
+"""
+
+
+def _maybe_rotate_news_feed(force: bool = False):
+    now = datetime.now(timezone.utc)
+    interval = timedelta(hours=float(app.config.get("NEWS_REFRESH_HOURS", 3.5)))
+    elapsed = now - NEWS_FEED_STATE["last_refresh"]
+    if not force and elapsed < interval:
+        remaining = interval - elapsed
+        mins = max(1, int(remaining.total_seconds() // 60))
+        hours_part = mins // 60
+        mins_part = mins % 60
+        return f"{hours_part}h {mins_part}m"
+
+    rotations = NEWS_FEED_STATE["scheduled_rotations"]
+    if rotations:
+        idx = NEWS_FEED_STATE["cycle_index"] % len(rotations)
+        item = rotations[idx]
+        NEWS_FEED_STATE["cycle_index"] += 1
+        new_id = f"radar-{int(now.timestamp())}-{idx}"
+        NEWS_FEED_STATE["posts"].insert(
+            0,
+            {
+                "id": new_id,
+                "author": "@cpre_radar",
+                "badge": item["badge"],
+                "category": item["category"],
+                "title": item["title"],
+                "body": item["body"],
+                "likes": 12,
+                "saves": 8,
+                "created_at": now.isoformat(),
+                "status": "approved",
+            },
+        )
+        NEWS_FEED_STATE["posts"] = NEWS_FEED_STATE["posts"][:25]
+
+    NEWS_FEED_STATE["last_refresh"] = now
+    return "3h 30m"
+
+
+def _moderate_post_content(title: str, body: str) -> tuple[bool, str]:
+    combined = f"{title} {body}".lower()
+    if len(title.strip()) < 8 or len(body.strip()) < 18:
+        return False, "El título o contenido es demasiado corto para aportar valor."
+    if "http://" in combined or "https://" in combined or "www." in combined:
+        return False, "Por seguridad de la comunidad no se permiten enlaces externos directos."
+    for bad_word in BANNED_MODERATION_WORDS:
+        if bad_word in combined:
+            return False, f"Contenido bloqueado por moderación automática ({bad_word})."
+    return True, "ok"
+
+
+@app.get("/news")
+def news_feed():
+    if not has_accepted_terms():
+        return redirect(url_for("entry_point"))
+    user = get_active_session_user()
+    if not user:
+        return redirect(url_for("auth_hub", msg="Inicia sesión para ver y publicar en Noticias."))
+
+    next_refresh_str = _maybe_rotate_news_feed(force=False)
+    active_cat = (request.args.get("cat") or "Todos").strip()
+    categories = ["Todos", "Algoritmo", "Estrategia", "Conversión", "Diseño"]
+    user_key = user["username"]
+    liked_set = APP_STATE.setdefault("user_likes", {}).setdefault(user_key, set())
+    saved_set = APP_STATE.setdefault("user_saves", {}).setdefault(user_key, set())
+
+    visible_posts = []
+    for post in NEWS_FEED_STATE["posts"]:
+        if post.get("status") != "approved":
+            continue
+        if active_cat != "Todos" and post["category"].lower() != active_cat.lower():
+            continue
+        enriched = dict(post)
+        enriched["user_liked"] = post["id"] in liked_set
+        enriched["user_saved"] = post["id"] in saved_set
+        visible_posts.append(enriched)
+
+    return render_template_string(
+        NEWS_FEED_TEMPLATE,
+        posts=visible_posts,
+        categories=categories,
+        active_cat=active_cat,
+        next_refresh_str=next_refresh_str,
+        flash_msg=request.args.get("msg", ""),
+        flash_error=request.args.get("err", "0") == "1",
+    )
+
+
+@app.post("/news/refresh")
+def news_feed_manual_refresh():
+    if not has_accepted_terms():
+        return redirect(url_for("entry_point"))
+    if not get_active_session_user():
+        return redirect(url_for("auth_hub"))
+    _maybe_rotate_news_feed(force=True)
+    return redirect(url_for("news_feed", msg="Radar actualizado con nuevas tendencias de marketing."))
+
+
+@app.post("/news/publish")
+def news_feed_publish():
+    if not has_accepted_terms():
+        return redirect(url_for("entry_point"))
+    user = get_active_session_user()
+    if not user:
+        return redirect(url_for("auth_hub"))
+
+    title = (request.form.get("title") or "").strip()
+    body = (request.form.get("body") or "").strip()
+    category = (request.form.get("category") or "Estrategia").strip()
+    if category not in {"Algoritmo", "Estrategia", "Conversión", "Diseño"}:
+        category = "Estrategia"
+
+    allowed, reason = _moderate_post_content(title, body)
+    if not allowed:
+        return redirect(url_for("news_feed", msg=reason, err=1))
+
+    new_post = {
+        "id": f"usr-{int(datetime.now(timezone.utc).timestamp())}",
+        "author": f"@{user['username']}",
+        "badge": "COMUNIDAD",
+        "category": category,
+        "title": title,
+        "body": body,
+        "likes": 1,
+        "saves": 0,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "status": "approved",
+    }
+    NEWS_FEED_STATE["posts"].insert(0, new_post)
+    return redirect(url_for("news_feed", msg="Tu publicación fue aprobada y ya aparece en el feed."))
+
+
+@app.post("/news/react/<post_id>/<action>")
+def news_feed_react(post_id: str, action: str):
+    if not has_accepted_terms():
+        return redirect(url_for("entry_point"))
+    user = get_active_session_user()
+    if not user:
+        return redirect(url_for("auth_hub"))
+
+    user_key = user["username"]
+    target_post = next((p for p in NEWS_FEED_STATE["posts"] if p["id"] == post_id), None)
+    if not target_post:
+        return redirect(url_for("news_feed"))
+
+    if action == "like":
+        liked_set = APP_STATE.setdefault("user_likes", {}).setdefault(user_key, set())
+        if post_id in liked_set:
+            liked_set.remove(post_id)
+            target_post["likes"] = max(0, target_post["likes"] - 1)
+        else:
+            liked_set.add(post_id)
+            target_post["likes"] += 1
+    elif action == "save":
+        saved_set = APP_STATE.setdefault("user_saves", {}).setdefault(user_key, set())
+        if post_id in saved_set:
+            saved_set.remove(post_id)
+            target_post["saves"] = max(0, target_post["saves"] - 1)
+        else:
+            saved_set.add(post_id)
+            target_post["saves"] += 1
+
+    return redirect(url_for("news_feed"))
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
