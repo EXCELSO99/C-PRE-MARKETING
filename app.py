@@ -1054,6 +1054,745 @@ def auth_logout():
     resp.delete_cookie("cpre_session_id")
     return resp
 
+HOME_SHOWCASE_SLIDES = [
+    {
+        "tag": "ESTUDIO CREATIVO",
+        "title": "Producción visual y sets de contenido",
+        "caption": "Organiza iluminación, encuadres, paletas de color y piezas gráficas listas para publicar en tus redes.",
+        "accent": "blue",
+        "action_label": "Entrar al Estudio",
+        "action_url": "/studio",
+        "svg_scene": """
+        <svg viewBox="0 0 340 145" style="width:100%; height:100%; display:block;">
+          <defs>
+            <linearGradient id="bgStudio3" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#0B1120"/>
+              <stop offset="100%" stop-color="#1E293B"/>
+            </linearGradient>
+            <radialGradient id="softLight3" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.95"/>
+              <stop offset="60%" stop-color="#38BDF8" stop-opacity="0.35"/>
+              <stop offset="100%" stop-color="#0F172A" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+          <rect width="340" height="145" rx="14" fill="url(#bgStudio3)"/>
+          <circle cx="255" cy="60" r="52" fill="url(#softLight3)"/>
+          <circle cx="255" cy="60" r="22" fill="#FFFFFF" opacity="0.92"/>
+          <line x1="255" y1="82" x2="255" y2="134" stroke="#94A3B8" stroke-width="3"/>
+          <line x1="255" y1="115" x2="237" y2="138" stroke="#94A3B8" stroke-width="2.5"/>
+          <line x1="255" y1="115" x2="273" y2="138" stroke="#94A3B8" stroke-width="2.5"/>
+          <rect x="26" y="24" width="158" height="96" rx="12" fill="rgba(15, 23, 42, 0.7)" stroke="#38BDF8" stroke-width="1.8" stroke-dasharray="6 4"/>
+          <text x="40" y="54" fill="#FFFFFF" font-size="13" font-weight="800">SET DE ESTUDIO</text>
+          <text x="40" y="74" fill="#CBD5E1" font-size="10">Encuadre · Luz · Capas</text>
+          <rect x="40" y="88" width="76" height="18" rx="6" fill="#0052CC"/>
+          <text x="51" y="100" fill="#FFFFFF" font-size="9" font-weight="700">LISTO PARA CREAR</text>
+        </svg>
+        """,
+    },
+    {
+        "tag": "MÉTRICAS Y MERCADO",
+        "title": "Lectura de rendimiento y tendencias en vivo",
+        "caption": "Analiza el crecimiento orgánico de tus campañas, compara retención por canal y detecta horarios pico.",
+        "accent": "red",
+        "action_label": "Ver Perfil y Datos",
+        "action_url": "/profile",
+        "svg_scene": """
+        <svg viewBox="0 0 340 145" style="width:100%; height:100%; display:block;">
+          <rect width="340" height="145" rx="14" fill="#090D16"/>
+          <line x1="20" y1="115" x2="320" y2="115" stroke="#1E293B" stroke-width="1.5"/>
+          <line x1="20" y1="82" x2="320" y2="82" stroke="#1E293B" stroke-width="1" stroke-dasharray="4 4"/>
+          <line x1="20" y1="50" x2="320" y2="50" stroke="#1E293B" stroke-width="1" stroke-dasharray="4 4"/>
+          <polyline points="22,106 76,88 126,94 178,56 232,64 286,28 318,34"
+                    fill="none" stroke="#3B82F6" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="22,114 82,102 138,108 192,82 250,74 318,52"
+                    fill="none" stroke="#EF4444" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="286" cy="28" r="5.5" fill="#FACC15"/>
+          <text x="22" y="26" fill="#F8FAFC" font-size="12" font-weight="800">CRECIMIENTO EN VIVO</text>
+          <text x="22" y="42" fill="#94A3B8" font-size="10">Alcance +42% · Retención · Conversión</text>
+        </svg>
+        """,
+    },
+    {
+        "tag": "PROFE WEB IA",
+        "title": "Estrategia, guiones y copys inteligentes",
+        "caption": "Consulta con tu mentor virtual para estructurar videos cortos, llamados a la acción y embudos de venta.",
+        "accent": "blue",
+        "action_label": "Consultar a Profe Web",
+        "action_url": "/profe-web",
+        "svg_scene": """
+        <svg viewBox="0 0 340 145" style="width:100%; height:100%; display:block;">
+          <rect width="340" height="145" rx="14" fill="#0F172A"/>
+          <rect x="24" y="22" width="195" height="36" rx="10" fill="#1E293B" stroke="#3B82F6" stroke-width="1.5"/>
+          <text x="36" y="44" fill="#E2E8F0" font-size="10" font-weight="600">¿Cómo hago un gancho viral de 3s?</text>
+          <rect x="85" y="68" width="230" height="54" rx="12" fill="#0052CC"/>
+          <text x="98" y="89" fill="#FFFFFF" font-size="10.5" font-weight="800">PROFE WEB IA:</text>
+          <text x="98" y="106" fill="#DBEAFE" font-size="9.5">Usa contraste visual + pregunta directa.</text>
+          <circle cx="48" cy="95" r="18" fill="#EF4444"/>
+          <text x="48" y="99" text-anchor="middle" fill="#FFFFFF" font-size="10" font-weight="800">IA</text>
+        </svg>
+        """,
+    },
+    {
+        "tag": "RULETA CREATIVA",
+        "title": "Desbloquea formatos y retos al instante",
+        "caption": "Gira la ruleta de C-PRE Marketing cuando necesites inspiración rápida para tu próxima publicación.",
+        "accent": "red",
+        "action_label": "Girar Ruleta",
+        "action_url": "/roulette",
+        "svg_scene": """
+        <svg viewBox="0 0 340 145" style="width:100%; height:100%; display:block;">
+          <rect width="340" height="145" rx="14" fill="#111827"/>
+          <circle cx="255" cy="72" r="46" fill="#1F2937" stroke="#FACC15" stroke-width="3"/>
+          <path d="M255 26 L255 118 M209 72 L301 72" stroke="#4B5563" stroke-width="2"/>
+          <circle cx="255" cy="72" r="12" fill="#D92D20" stroke="#FFFFFF" stroke-width="2"/>
+          <polygon points="255,16 249,28 261,28" fill="#FACC15"/>
+          <text x="26" y="54" fill="#FFFFFF" font-size="13" font-weight="800">RULETA DE RETOS</text>
+          <text x="26" y="74" fill="#CBD5E1" font-size="10">Ganchos · Audios · Formatos</text>
+          <text x="26" y="94" fill="#FACC15" font-size="10" font-weight="700">¡Gira y publica hoy!</text>
+        </svg>
+        """,
+    },
+    {
+        "tag": "ECOSISTEMA SOCIAL",
+        "title": "Conecta TikTok, Instagram, YouTube y Facebook",
+        "caption": "Centraliza tus accesos y prepara lanzamientos sincronizados en todas tus plataformas favoritas.",
+        "accent": "blue",
+        "action_label": "Gestionar Cuentas",
+        "action_url": "/auth",
+        "svg_scene": """
+        <svg viewBox="0 0 340 145" style="width:100%; height:100%; display:block;">
+          <rect width="340" height="145" rx="14" fill="#0B0F19"/>
+          <circle cx="170" cy="72" r="26" fill="#0052CC" stroke="#FFFFFF" stroke-width="2.2"/>
+          <text x="170" y="76" text-anchor="middle" fill="#FFFFFF" font-size="10.5" font-weight="800">C-PRE</text>
+          <circle cx="74" cy="38" r="15" fill="#1F2937" stroke="#FACC15" stroke-width="2"/>
+          <circle cx="266" cy="38" r="15" fill="#1F2937" stroke="#3B82F6" stroke-width="2"/>
+          <circle cx="74" cy="108" r="15" fill="#1F2937" stroke="#EF4444" stroke-width="2"/>
+          <circle cx="266" cy="108" r="15" fill="#1F2937" stroke="#38BDF8" stroke-width="2"/>
+          <line x1="89" y1="43" x2="145" y2="64" stroke="#64748B" stroke-width="1.8"/>
+          <line x1="251" y1="43" x2="195" y2="64" stroke="#64748B" stroke-width="1.8"/>
+          <line x1="89" y1="102" x2="145" y2="80" stroke="#64748B" stroke-width="1.8"/>
+          <line x1="251" y1="102" x2="195" y2="80" stroke="#64748B" stroke-width="1.8"/>
+        </svg>
+        """,
+    },
+]
+
+SEARCH_CATALOG = [
+    {
+        "title": "Estudio de Diseño Visual",
+        "category": "Herramientas",
+        "tags": ["estudio", "diseño", "banners", "fotos", "fondos"],
+        "description": "Crea piezas visuales, banners promocionales y composiciones con fondos de estudio profesionales.",
+        "url": "/studio",
+    },
+    {
+        "title": "Profe Web IA — Estratega Digital",
+        "category": "Estrategia",
+        "tags": ["profe", "ia", "guiones", "copy", "marketing", "ventas"],
+        "description": "Consulta estrategias de marketing, guiones para videos cortos, ideas de contenido y copys persuasivos.",
+        "url": "/profe-web",
+    },
+    {
+        "title": "Ruleta de Ideas y Retos Virales",
+        "category": "Herramientas",
+        "tags": ["ruleta", "retos", "ideas", "ganchos", "viral"],
+        "description": "Gira la ruleta interactiva para desbloquear formatos de contenido, ganchos de 3 segundos y dinámicas.",
+        "url": "/roulette",
+    },
+    {
+        "title": "Conexión de Redes Sociales 3D",
+        "category": "Cuentas",
+        "tags": ["redes", "tiktok", "instagram", "facebook", "youtube", "github", "login"],
+        "description": "Administra tus cuentas vinculadas de TikTok, Instagram, Facebook, YouTube, Chrome y GitHub.",
+        "url": "/auth",
+    },
+    {
+        "title": "Perfil, Métricas y Portafolio",
+        "category": "Cuentas",
+        "tags": ["perfil", "estadisticas", "metricas", "cuenta", "progreso"],
+        "description": "Revisa tu actividad, proyectos guardados, nivel de creador y preferencias de marca personal.",
+        "url": "/profile",
+    },
+    {
+        "title": "Guía de Ganchos y Retención",
+        "category": "Estrategia",
+        "tags": ["retencion", "audiencia", "crecimiento", "algoritmo", "guia"],
+        "description": "Aprende a estructurar los primeros segundos de tus publicaciones para maximizar el tiempo de visualización.",
+        "url": "/profe-web",
+    },
+]
+
+HOME_STYLES = """
+<style>
+  /* Tarjeta Flotante Welcome */
+  .welcome-floating {
+    position: relative;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.97) 0%, rgba(239, 246, 255, 0.95) 100%);
+    backdrop-filter: blur(14px);
+    border: 1.5px solid rgba(0, 82, 204, 0.25);
+    border-radius: 22px;
+    padding: 18px;
+    box-shadow: 0 14px 34px rgba(0, 82, 204, 0.13);
+    animation: floatWelcome 4.5s ease-in-out infinite alternate;
+    transition: opacity 0.3s ease, transform 0.3s ease;
+  }
+
+  @keyframes floatWelcome {
+    0% { transform: translateY(0px); }
+    100% { transform: translateY(-5px); }
+  }
+
+  .welcome-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  .welcome-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.74rem;
+    font-weight: 800;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    color: var(--accent-blue);
+  }
+
+  .status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #10B981;
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
+  }
+
+  .welcome-actions-top {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .welcome-icon-btn {
+    border: none;
+    background: rgba(17, 24, 39, 0.06);
+    color: var(--text-muted);
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    font-size: 0.85rem;
+    font-weight: 800;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .welcome-cta-row {
+    margin-top: 14px;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .btn-chip-blue {
+    text-decoration: none;
+    background: var(--accent-blue);
+    color: #FFFFFF;
+    padding: 9px 14px;
+    border-radius: 11px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    box-shadow: 0 4px 12px rgba(0, 82, 204, 0.22);
+  }
+
+  .btn-chip-red {
+    text-decoration: none;
+    background: rgba(217, 45, 32, 0.1);
+    color: var(--accent-red);
+    border: 1px solid rgba(217, 45, 32, 0.22);
+    padding: 9px 14px;
+    border-radius: 11px;
+    font-size: 0.82rem;
+    font-weight: 700;
+  }
+
+  /* Barra de métricas rápidas */
+  .metrics-strip {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 9px;
+  }
+
+  .metric-box {
+    background: rgba(255, 255, 255, 0.94);
+    border: 1px solid var(--border-soft);
+    border-radius: 15px;
+    padding: 11px 10px;
+    text-align: center;
+    box-shadow: 0 4px 14px rgba(17, 24, 39, 0.04);
+  }
+
+  .metric-val {
+    font-size: 1.05rem;
+    font-weight: 800;
+    color: var(--text-main);
+  }
+
+  .metric-val.blue { color: var(--accent-blue); }
+  .metric-val.red { color: var(--accent-red); }
+
+  .metric-lbl {
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+
+  /* Carrusel dinámico */
+  .carousel-shell {
+    position: relative;
+    border-radius: 20px;
+    overflow: hidden;
+    background: #FFFFFF;
+    border: 1px solid var(--border-soft);
+    box-shadow: 0 10px 26px rgba(17, 24, 39, 0.07);
+  }
+
+  .slide-item {
+    display: none;
+    padding: 14px;
+    animation: fadeSlide 0.55s ease-in-out;
+  }
+
+  .slide-item.active {
+    display: block;
+  }
+
+  @keyframes fadeSlide {
+    from { opacity: 0.25; transform: scale(0.99); }
+    to { opacity: 1; transform: scale(1); }
+  }
+
+  .slide-visual {
+    height: 145px;
+    border-radius: 14px;
+    overflow: hidden;
+    margin-bottom: 12px;
+  }
+
+  .slide-footer-row {
+    margin-top: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .slide-link {
+    text-decoration: none;
+    font-size: 0.82rem;
+    font-weight: 800;
+    color: var(--accent-blue);
+  }
+
+  .slide-nav-btns {
+    display: flex;
+    gap: 6px;
+  }
+
+  .nav-arrow-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    border: 1px solid var(--border-soft);
+    background: #F9FAFB;
+    color: var(--text-main);
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .slide-dots {
+    display: flex;
+    justify-content: center;
+    gap: 7px;
+    padding: 0 14px 14px;
+  }
+
+  .dot-btn {
+    width: 20px;
+    height: 5px;
+    border-radius: 999px;
+    border: none;
+    background: #D1D5DB;
+    cursor: pointer;
+    transition: background-color 0.25s ease, width 0.25s ease;
+  }
+
+  .dot-btn.active {
+    background: var(--accent-blue);
+    width: 34px;
+  }
+
+  /* Accesos rápidos */
+  .quick-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .quick-card {
+    text-decoration: none;
+    background: #FFFFFF;
+    border: 1px solid var(--border-soft);
+    border-radius: 17px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    box-shadow: 0 6px 18px rgba(17, 24, 39, 0.04);
+    transition: transform 0.16s ease;
+  }
+
+  .quick-card:active {
+    transform: scale(0.98);
+  }
+
+  .quick-card.blue-edge {
+    border-top: 3px solid var(--accent-blue);
+  }
+
+  .quick-card.red-edge {
+    border-top: 3px solid var(--accent-red);
+  }
+
+  .quick-title {
+    font-size: 0.94rem;
+    font-weight: 800;
+    color: var(--text-main);
+  }
+
+  .quick-desc {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    line-height: 1.38;
+  }
+
+  /* Chips de búsqueda */
+  .filter-chips {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+
+  .filter-chip {
+    text-decoration: none;
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    background: #F3F4F6;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+
+  .filter-chip.active {
+    background: var(--accent-blue);
+    color: #FFFFFF;
+  }
+</style>
+"""
+
+HOME_DASHBOARD_TEMPLATE = """
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Inicio | C-PRE Marketing</title>
+  """ + BASE_STYLES + HOME_STYLES + """
+</head>
+<body>
+  <div class="spark yellow"></div>
+  <div class="spark blue"></div>
+  <div class="spark red"></div>
+
+  <header class="top-header">
+    <div class="brand-title">C-PRE <span>MARKETING</span></div>
+    <form class="search-box" action="/search" method="get">
+      <input type="search" name="q" placeholder="Buscar..." aria-label="Buscar">
+    </form>
+  </header>
+
+  <main class="main-stage">
+    <section id="welcomeFloatingBox" class="welcome-floating">
+      <div class="welcome-top">
+        <span class="welcome-kicker">
+          <span class="status-dot"></span>
+          WELCOME · {{ greeting_label }}
+        </span>
+        <div class="welcome-actions-top">
+          <button type="button" class="welcome-icon-btn" onclick="toggleWelcomeBody()" title="Minimizar" aria-label="Minimizar">−</button>
+          <button type="button" class="welcome-icon-btn" onclick="document.getElementById('welcomeFloatingBox').style.display='none'" title="Cerrar" aria-label="Cerrar">×</button>
+        </div>
+      </div>
+      <h1>Hola, {{ display_name }}</h1>
+      <div id="welcomeCollapsibleBody">
+        <p>
+          Sesión conectada vía <strong>{{ provider_name }}</strong>. Tienes listo tu entorno creativo
+          para diseñar campañas, probar ganchos virales y consultar estrategias con IA.
+        </p>
+        <div class="welcome-cta-row">
+          <a href="/studio" class="btn-chip-blue">Abrir Estudio</a>
+          <a href="/profe-web" class="btn-chip-red">Consultar Profe Web</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="metrics-strip" aria-label="Resumen de actividad">
+      <div class="metric-box">
+        <div class="metric-val blue">5</div>
+        <div class="metric-lbl">Módulos Activos</div>
+      </div>
+      <div class="metric-box">
+        <div class="metric-val red">100%</div>
+        <div class="metric-lbl">Entorno Listo</div>
+      </div>
+      <div class="metric-box">
+        <div class="metric-val">{{ provider_short }}</div>
+        <div class="metric-lbl">Acceso Activo</div>
+      </div>
+    </section>
+
+    <section class="carousel-shell" aria-label="Galería dinámica">
+      {% for slide in slides %}
+        <article class="slide-item {{ 'active' if loop.index0 == 0 else '' }}" data-slide="{{ loop.index0 }}">
+          <div class="slide-visual">{{ slide.svg_scene | safe }}</div>
+          <div class="badge-row">
+            <span class="{{ 'pill-blue' if slide.accent == 'blue' else 'pill-red' }}">{{ slide.tag }}</span>
+          </div>
+          <h2>{{ slide.title }}</h2>
+          <p>{{ slide.caption }}</p>
+          <div class="slide-footer-row">
+            <a href="{{ slide.action_url }}" class="slide-link">{{ slide.action_label }} →</a>
+            <div class="slide-nav-btns">
+              <button type="button" class="nav-arrow-btn" onclick="stepCpreSlide(-1)" aria-label="Anterior">‹</button>
+              <button type="button" class="nav-arrow-btn" onclick="stepCpreSlide(1)" aria-label="Siguiente">›</button>
+            </div>
+          </div>
+        </article>
+      {% endfor %}
+      <div class="slide-dots">
+        {% for slide in slides %}
+          <button type="button" class="dot-btn {{ 'active' if loop.index0 == 0 else '' }}" onclick="setCpreSlide({{ loop.index0 }})" aria-label="Diapositiva {{ loop.index }}"></button>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="quick-grid">
+      <a href="/roulette" class="quick-card red-edge">
+        <span class="pill-red" style="width:fit-content;">DINÁMICA</span>
+        <div class="quick-title">Ruleta Creativa</div>
+        <div class="quick-desc">Obtén ideas de ganchos, formatos y retos de marketing al instante.</div>
+      </a>
+      <a href="/studio" class="quick-card blue-edge">
+        <span class="pill-blue" style="width:fit-content;">DISEÑO</span>
+        <div class="quick-title">Estudio Visual</div>
+        <div class="quick-desc">Prepara composiciones, textos y fondos profesionales de estudio.</div>
+      </a>
+      <a href="/profe-web" class="quick-card blue-edge">
+        <span class="pill-blue" style="width:fit-content;">IA ESTRATÉGICA</span>
+        <div class="quick-title">Profe Web</div>
+        <div class="quick-desc">Tu mentor para guiones, métricas y crecimiento orgánico.</div>
+      </a>
+      <a href="/auth" class="quick-card red-edge">
+        <span class="pill-red" style="width:fit-content;">CUENTAS</span>
+        <div class="quick-title">Redes Conectadas</div>
+        <div class="quick-desc">Gestiona tus accesos de TikTok, Instagram, Facebook y YouTube.</div>
+      </a>
+    </section>
+  </main>
+
+  <nav class="bottom-dock">
+    <a href="/home" class="dock-btn active"><span>Inicio</span></a>
+    <a href="/roulette" class="dock-btn"><span>Ruleta</span></a>
+    <a href="/studio" class="dock-btn"><span>Estudio</span></a>
+    <a href="/profe-web" class="dock-btn"><span>Profe Web</span></a>
+    <a href="/profile" class="dock-btn"><span>Perfil</span></a>
+  </nav>
+
+  <script>
+    (function() {
+      let currentIdx = 0;
+      const slides = document.querySelectorAll(".slide-item");
+      const dots = document.querySelectorAll(".dot-btn");
+
+      window.setCpreSlide = function(idx) {
+        if (!slides.length) return;
+        const total = slides.length;
+        currentIdx = ((idx % total) + total) % total;
+        slides.forEach((el, i) => el.classList.toggle("active", i === currentIdx));
+        dots.forEach((dot, i) => dot.classList.toggle("active", i === currentIdx));
+      };
+
+      window.stepCpreSlide = function(delta) {
+        window.setCpreSlide(currentIdx + delta);
+      };
+
+      window.toggleWelcomeBody = function() {
+        const bodyEl = document.getElementById("welcomeCollapsibleBody");
+        if (!bodyEl) return;
+        bodyEl.style.display = bodyEl.style.display === "none" ? "block" : "none";
+      };
+
+      setInterval(function() {
+        window.stepCpreSlide(1);
+      }, 4800);
+    })();
+  </script>
+</body>
+</html>
+"""
+
+SEARCH_RESULTS_TEMPLATE = """
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Buscar | C-PRE Marketing</title>
+  """ + BASE_STYLES + HOME_STYLES + """
+</head>
+<body>
+  <div class="spark yellow"></div>
+  <div class="spark blue"></div>
+  <div class="spark red"></div>
+
+  <header class="top-header">
+    <div class="brand-title">C-PRE <span>MARKETING</span></div>
+    <form class="search-box" action="/search" method="get">
+      <input type="search" name="q" value="{{ query }}" placeholder="Buscar..." aria-label="Buscar">
+    </form>
+  </header>
+
+  <main class="main-stage">
+    <section class="floating-panel">
+      <div class="badge-row">
+        <span class="pill-blue">BUSCADOR GLOBAL</span>
+        <span class="pill-red">{{ results|length }} RESULTADO(S)</span>
+      </div>
+      <h1>Resultados para "{{ query or 'Todo el catálogo' }}"</h1>
+      <p style="margin-bottom:12px;">Filtra por categoría o busca palabras clave como Estudio, Ruleta, IA o TikTok.</p>
+
+      <div class="filter-chips">
+        {% for cat in categories %}
+          <a href="/search?q={{ query }}&cat={{ cat }}"
+             class="filter-chip {{ 'active' if active_cat == cat else '' }}">{{ cat }}</a>
+        {% endfor %}
+      </div>
+    </section>
+
+    {% for item in results %}
+      <section class="floating-panel" style="padding:15px;">
+        <div class="badge-row">
+          <span class="pill-blue">{{ item.category }}</span>
+          {% for tag in item.tags[:3] %}
+            <span class="pill-red">#{{ tag }}</span>
+          {% endfor %}
+        </div>
+        <h2>{{ item.title }}</h2>
+        <p>{{ item.description }}</p>
+        <a href="{{ item.url }}" style="display:inline-block; margin-top:10px; color:var(--accent-blue); font-weight:800; text-decoration:none; font-size:0.86rem;">
+          Abrir {{ item.title }} →
+        </a>
+      </section>
+    {% else %}
+      <section class="floating-panel">
+        <h2>Sin coincidencias exactas</h2>
+        <p>Prueba buscando palabras clave como <strong>Estudio</strong>, <strong>Profe</strong>, <strong>Ruleta</strong> o <strong>Redes</strong>.</p>
+        <div class="welcome-cta-row">
+          <a href="/search?q=Estudio" class="btn-chip-blue">Buscar Estudio</a>
+          <a href="/search?q=IA" class="btn-chip-red">Buscar IA</a>
+        </div>
+      </section>
+    {% endfor %}
+  </main>
+
+  <nav class="bottom-dock">
+    <a href="/home" class="dock-btn active"><span>Inicio</span></a>
+    <a href="/roulette" class="dock-btn"><span>Ruleta</span></a>
+    <a href="/studio" class="dock-btn"><span>Estudio</span></a>
+    <a href="/profe-web" class="dock-btn"><span>Profe Web</span></a>
+    <a href="/profile" class="dock-btn"><span>Perfil</span></a>
+  </nav>
+</body>
+</html>
+"""
+
+
+def _dynamic_greeting() -> str:
+    hour = datetime.now().hour
+    if hour < 12:
+        return "BUENOS DÍAS"
+    if hour < 19:
+        return "BUENAS TARDES"
+    return "BUENAS NOCHES"
+
+
+@app.get("/home")
+def home_dashboard():
+    if not has_accepted_terms():
+        return redirect(url_for("entry_point"))
+    user = get_active_session_user()
+    if not user:
+        return redirect(url_for("auth_hub", msg="Conecta una cuenta o inicia sesión para entrar al inicio."))
+    provider_name = user.get("provider", "C-PRE")
+    return render_template_string(
+        HOME_DASHBOARD_TEMPLATE,
+        display_name=f"@{user['username']}",
+        greeting_label=_dynamic_greeting(),
+        provider_name=provider_name,
+        provider_short=provider_name.split()[0][:10],
+        slides=HOME_SHOWCASE_SLIDES,
+    )
+
+
+@app.get("/search")
+def global_search():
+    if not has_accepted_terms():
+        return redirect(url_for("entry_point"))
+    query = (request.args.get("q") or "").strip()
+    active_cat = (request.args.get("cat") or "Todos").strip()
+    q_low = query.lower()
+    categories = ["Todos", "Herramientas", "Estrategia", "Cuentas"]
+
+    matched = []
+    for item in SEARCH_CATALOG:
+        cat_ok = active_cat == "Todos" or item["category"].lower() == active_cat.lower()
+        if not cat_ok:
+            continue
+        if not q_low:
+            matched.append(item)
+            continue
+        in_tags = any(q_low in t for t in item["tags"])
+        if (
+            q_low in item["title"].lower()
+            or q_low in item["description"].lower()
+            or q_low in item["category"].lower()
+            or in_tags
+        ):
+            matched.append(item)
+
+    return render_template_string(
+        SEARCH_RESULTS_TEMPLATE,
+        query=query,
+        active_cat=active_cat,
+        categories=categories,
+        results=matched,
+    )
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
