@@ -3186,6 +3186,482 @@ def roulette_save_spin():
     APP_STATE["roulette_history"][user["username"]] = user_history[:25]
 
     return redirect(url_for("roulette_hub"))
+import json
+import urllib.error
+import urllib.request
+
+PROFE_WEB_MODES = [
+    {
+        "id": "hooks-viral",
+        "label": "Ganchos y Retención",
+        "badge": "VIRALIDAD",
+        "placeholder": "Ej. Dame 3 ideas de apertura para un video corto sobre cómo mejorar la presentación de un producto...",
+        "starter_prompt": "Dame 3 ganchos directos para abrir un video de 20 segundos y mantener la atención desde el segundo uno.",
+    },
+    {
+        "id": "copy-sales",
+        "label": "Copy y Conversión",
+        "badge": "VENTAS",
+        "placeholder": "Ej. Redacta un texto corto para promocionar un servicio o propuesta sin sonar forzado...",
+        "starter_prompt": "Ayúdame a redactar un copy claro y persuasivo para invitar a las personas a probar una propuesta nueva.",
+    },
+    {
+        "id": "content-plan",
+        "label": "Plan de Contenido",
+        "badge": "ESTRATEGIA",
+        "placeholder": "Ej. Organiza una secuencia de 4 publicaciones para esta semana combinando valor, prueba y acción...",
+        "starter_prompt": "Armemos un mini plan de 4 piezas de contenido para esta semana con enfoque práctico y variado.",
+    },
+    {
+        "id": "creative-review",
+        "label": "Revisión Creativa",
+        "badge": "PULIDO",
+        "placeholder": "Ej. Revisa este borrador de idea o título y dime cómo hacerlo más claro y llamativo...",
+        "starter_prompt": "Revisa cómo puedo hacer más claro, corto y contundente el mensaje central de mi próxima publicación.",
+    },
+]
+
+PROFE_WEB_STYLES = """
+<style>
+  .profe-hero-card {
+    background: linear-gradient(145deg, #090D16 0%, #0F172A 55%, #172554 100%);
+    color: #FFFFFF;
+    border-radius: 22px;
+    padding: 18px;
+    border: 1px solid rgba(56, 189, 248, 0.25);
+    box-shadow: 0 16px 36px rgba(15, 23, 42, 0.24);
+  }
+
+  .profe-hero-card h1,
+  .profe-hero-card h2 {
+    color: #FFFFFF;
+  }
+
+  .profe-hero-card p {
+    color: #CBD5E1;
+  }
+
+  .profe-status-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
+    font-size: 0.78rem;
+    color: #E2E8F0;
+  }
+
+  .mode-tabs-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .mode-tab-btn {
+    border: 1.5px solid var(--border-soft);
+    background: #F9FAFB;
+    color: var(--text-main);
+    border-radius: 13px;
+    padding: 9px 11px;
+    text-align: left;
+    font-size: 0.8rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.18s ease;
+  }
+
+  .mode-tab-btn.active {
+    border-color: var(--accent-blue);
+    background: rgba(0, 82, 204, 0.09);
+    color: var(--accent-blue);
+  }
+
+  .chat-thread-box {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 10px;
+  }
+
+  .msg-bubble-user {
+    align-self: flex-end;
+    max-width: 88%;
+    background: var(--accent-blue);
+    color: #FFFFFF;
+    border-radius: 16px 16px 4px 16px;
+    padding: 12px 14px;
+    font-size: 0.88rem;
+    line-height: 1.45;
+    box-shadow: 0 6px 16px rgba(0, 82, 204, 0.2);
+  }
+
+  .msg-bubble-ai {
+    align-self: flex-start;
+    max-width: 94%;
+    background: #F8FAFC;
+    color: var(--text-main);
+    border: 1px solid var(--border-soft);
+    border-left: 4px solid var(--accent-red);
+    border-radius: 16px 16px 16px 4px;
+    padding: 13px 15px;
+    font-size: 0.88rem;
+    line-height: 1.5;
+    white-space: pre-line;
+    box-shadow: 0 6px 16px rgba(17, 24, 39, 0.05);
+  }
+
+  .msg-meta-line {
+    font-size: 0.7rem;
+    font-weight: 700;
+    opacity: 0.78;
+    margin-bottom: 4px;
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+  }
+</style>
+"""
+
+PROFE_WEB_TEMPLATE = """
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Profe Web IA | C-PRE Marketing</title>
+  """ + BASE_STYLES + AUTH_STYLES + HOME_STYLES + PROFE_WEB_STYLES + """
+</head>
+<body>
+  <div class="spark yellow"></div>
+  <div class="spark blue"></div>
+  <div class="spark red"></div>
+
+  <header class="top-header">
+    <div class="brand-title">C-PRE <span>MARKETING</span></div>
+    <form class="search-box" action="/search" method="get">
+      <input type="search" name="q" placeholder="Buscar..." aria-label="Buscar">
+    </form>
+  </header>
+
+  <main class="main-stage">
+    <section class="profe-hero-card">
+      <div class="badge-row">
+        <span class="pill-blue">ETAPA 7 · PROFE WEB</span>
+        <span class="pill-red">MENTOR ESTRATÉGICO</span>
+      </div>
+      <h1>Profe Web C-PRE</h1>
+      <p>
+        Tu asistente para ganchos, copys, planes de contenido y revisión rápida de ideas de marketing.
+      </p>
+      <div class="profe-status-strip">
+        <span>Motor: <strong>{{ engine_label }}</strong></span>
+        <form action="/profe-web/clear" method="post" style="margin:0;">
+          <button type="submit" class="react-btn" style="padding:4px 10px; font-size:0.74rem;">Limpiar chat</button>
+        </form>
+      </div>
+    </section>
+
+    {% if flash_msg %}
+      <div class="flash-banner {{ 'flash-err' if flash_error else 'flash-ok' }}">
+        {{ flash_msg }}
+      </div>
+    {% endif %}
+
+    <section class="floating-panel">
+      <h2>1. Elige el enfoque de la consulta</h2>
+      <div class="mode-tabs-grid">
+        {% for m in modes %}
+          <button type="button"
+                  class="mode-tab-btn {{ 'active' if m.id == active_mode.id else '' }}"
+                  data-mode-id="{{ m.id }}"
+                  onclick="selectProfeMode('{{ m.id }}')">
+            {{ m.label }}
+          </button>
+        {% endfor %}
+      </div>
+
+      <div class="preset-row">
+        {% for m in modes %}
+          <button type="button"
+                  class="preset-pill-btn"
+                  onclick="fillStarterPrompt('{{ m.id }}', '{{ m.starter_prompt|e }}')">
+            Ejemplo: {{ m.badge }}
+          </button>
+        {% endfor %}
+      </div>
+
+      <form class="form-stack" action="/profe-web/ask" method="post" style="margin-top:12px;">
+        <input id="inputProfeMode" type="hidden" name="mode_id" value="{{ active_mode.id }}">
+        <textarea id="inputProfePrompt"
+                  class="textarea-field"
+                  name="prompt"
+                  maxlength="900"
+                  placeholder="{{ active_mode.placeholder }}"
+                  required></textarea>
+        <button type="submit" class="btn-primary" style="margin-top:4px;">Consultar a Profe Web</button>
+      </form>
+    </section>
+
+    <section class="floating-panel">
+      <div class="badge-row">
+        <span class="pill-blue">CONVERSACIÓN ACTIVA</span>
+        <span class="pill-red">{{ messages|length }} MENSAJE(S)</span>
+      </div>
+      <h2>Bitácora de estrategia</h2>
+
+      <div class="chat-thread-box">
+        {% for msg in messages %}
+          {% if msg.role == 'user' %}
+            <div class="msg-bubble-user">
+              <div class="msg-meta-line">
+                <span>Tú · {{ msg.mode_label }}</span>
+                <span>{{ msg.time_short }}</span>
+              </div>
+              <div>{{ msg.content }}</div>
+            </div>
+          {% else %}
+            <div class="msg-bubble-ai">
+              <div class="msg-meta-line">
+                <span>Profe Web · {{ msg.source_tag }}</span>
+                <span>{{ msg.time_short }}</span>
+              </div>
+              <div>{{ msg.content }}</div>
+            </div>
+          {% endif %}
+        {% else %}
+          <p style="margin-top:6px;">
+            Escribe una pregunta o usa uno de los ejemplos de arriba para iniciar tu sesión con Profe Web.
+          </p>
+        {% endfor %}
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-dock">
+    <a href="/home" class="dock-btn"><span>Inicio</span></a>
+    <a href="/news" class="dock-btn"><span>Noticias</span></a>
+    <a href="/studio" class="dock-btn"><span>Estudio</span></a>
+    <a href="/profe-web" class="dock-btn active"><span>Profe Web</span></a>
+    <a href="/profile" class="dock-btn"><span>Perfil</span></a>
+  </nav>
+
+  <script>
+    (function() {
+      const MODE_META = {
+        {% for m in modes %}
+        "{{ m.id }}": {
+          label: "{{ m.label|e }}",
+          placeholder: "{{ m.placeholder|e }}"
+        }{{ ',' if not loop.last else '' }}
+        {% endfor %}
+      };
+
+      window.selectProfeMode = function(modeId) {
+        const info = MODE_META[modeId];
+        if (!info) return;
+        document.getElementById("inputProfeMode").value = modeId;
+        const promptEl = document.getElementById("inputProfePrompt");
+        if (promptEl) {
+          promptEl.placeholder = info.placeholder;
+        }
+        document.querySelectorAll(".mode-tab-btn").forEach(btn => {
+          btn.classList.toggle("active", btn.getAttribute("data-mode-id") === modeId);
+        });
+      };
+
+      window.fillStarterPrompt = function(modeId, sampleText) {
+        window.selectProfeMode(modeId);
+        const promptEl = document.getElementById("inputProfePrompt");
+        if (promptEl) {
+          promptEl.value = sampleText;
+          promptEl.focus();
+        }
+      };
+    })();
+  </script>
+</body>
+</html>
+"""
+
+
+def _get_profe_mode(mode_id: str) -> dict:
+    for item in PROFE_WEB_MODES:
+        if item["id"] == mode_id:
+            return item
+    return PROFE_WEB_MODES[0]
+
+
+def _local_mentor_fallback(mode_id: str, prompt_text: str) -> tuple[str, str]:
+    clean_topic = " ".join(prompt_text.strip().split())
+    short_topic = clean_topic[:95] + ("..." if len(clean_topic) > 95 else "")
+
+    if mode_id == "hooks-viral":
+        reply = (
+            f"Enfoque para '{short_topic}':\n"
+            "1. Gancho directo: 'Si tu pieza no atrapa en 2 segundos, el resto del mensaje se pierde.'\n"
+            "2. Contraste visual: muestra primero el resultado final o el error común y luego explica el porqué.\n"
+            "3. Cierre activo: haz una pregunta corta que obligue a elegir entre dos opciones en comentarios."
+        )
+    elif mode_id == "copy-sales":
+        reply = (
+            f"Estructura recomendada para '{short_topic}':\n"
+            "• Apertura: nombra el problema real que quieres resolver hoy.\n"
+            "• Promesa clara: explica qué beneficio concreto obtiene quien actúa.\n"
+            "• Llamado a la acción: usa una sola instrucción simple y directa sin rodeos."
+        )
+    elif mode_id == "content-plan":
+        reply = (
+            f"Secuencia sugerida para '{short_topic}':\n"
+            "• Pieza 1 (Atracción): gancho rápido o mito frecuente del nicho.\n"
+            "• Pieza 2 (Autoridad): paso a paso práctico o demostración corta.\n"
+            "• Pieza 3 (Prueba): antes/después, caso real o lección aprendida.\n"
+            "• Pieza 4 (Conversión): invitación clara a comentar, guardar o escribir."
+        )
+    else:
+        reply = (
+            f"Revisión rápida sobre '{short_topic}':\n"
+            "• Claridad: deja una sola idea principal por pantalla o párrafo.\n"
+            "• Ritmo: acorta las frases largas y destaca la palabra clave en negrita o contraste.\n"
+            "• Cierre: termina con un siguiente paso concreto para el lector o espectador."
+        )
+    return reply, "Guía Local C-PRE"
+
+
+def _call_gemini_profe_web(mode_label: str, prompt_text: str) -> tuple[str, str]:
+    api_key = (app.config.get("GOOGLE_API_KEY") or os.environ.get("GOOGLE_API_KEY") or "").strip()
+    if not api_key:
+        return _local_mentor_fallback(
+            next((m["id"] for m in PROFE_WEB_MODES if m["label"] == mode_label), "creative-review"),
+            prompt_text,
+        )
+
+    endpoint = (
+        "https://generativelanguage.googleapis.com/v1beta/models/"
+        f"gemini-2.5-flash:generateContent?key={api_key}"
+    )
+    payload = {
+        "systemInstruction": {
+            "parts": [
+                {
+                    "text": (
+                        "Eres Profe Web, un mentor práctico, claro y directo de marketing digital, "
+                        "creación de contenido, guiones y estrategia comercial dentro de C-PRE Marketing. "
+                        "Responde en español, con estructura limpia y accionable, sin relleno innecesario."
+                    )
+                }
+            ]
+        },
+        "contents": [
+            {
+                "role": "user",
+                "parts": [{"text": f"[Modo: {mode_label}]\n{prompt_text}"}],
+            }
+        ],
+    }
+
+    req = urllib.request.Request(
+        endpoint,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+
+    try:
+        with urllib.request.urlopen(req, timeout=18) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        candidates = data.get("candidates") or []
+        parts = (((candidates[0] or {}).get("content") or {}).get("parts")) or []
+        text_out = "".join(str(p.get("text", "")) for p in parts if isinstance(p, dict)).strip()
+        if text_out:
+            return text_out, "Gemini API"
+    except (urllib.error.URLError, urllib.error.HTTPError, TimeoutError, ValueError, KeyError, IndexError):
+        pass
+
+    return _local_mentor_fallback(
+        next((m["id"] for m in PROFE_WEB_MODES if m["label"] == mode_label), "creative-review"),
+        prompt_text,
+    )
+
+
+@app.get("/profe-web")
+def profe_web_hub():
+    if not has_accepted_terms():
+        return redirect(url_for("entry_point"))
+    user = get_active_session_user()
+    if not user:
+        return redirect(url_for("auth_hub", msg="Inicia sesión para hablar con Profe Web."))
+
+    has_key = bool((app.config.get("GOOGLE_API_KEY") or os.environ.get("GOOGLE_API_KEY") or "").strip())
+    engine_label = "Gemini Conectado" if has_key else "Guía Local (Listo para API)"
+    active_mode = _get_profe_mode(request.args.get("mode", PROFE_WEB_MODES[0]["id"]))
+    messages = APP_STATE.setdefault("profe_web_chats", {}).setdefault(user["username"], [])
+
+    return render_template_string(
+        PROFE_WEB_TEMPLATE,
+        modes=PROFE_WEB_MODES,
+        active_mode=active_mode,
+        messages=messages[-24:],
+        engine_label=engine_label,
+        flash_msg=request.args.get("msg", ""),
+        flash_error=request.args.get("err", "0") == "1",
+    )
+
+
+@app.post("/profe-web/ask")
+def profe_web_ask():
+    if not has_accepted_terms():
+        return redirect(url_for("entry_point"))
+    user = get_active_session_user()
+    if not user:
+        return redirect(url_for("auth_hub"))
+
+    mode_obj = _get_profe_mode((request.form.get("mode_id") or "").strip())
+    prompt_text = (request.form.get("prompt") or "").strip()
+    if len(prompt_text) < 3:
+        return redirect(url_for("profe_web_hub", mode=mode_obj["id"], msg="Escribe una consulta un poco más clara.", err=1))
+
+    now_dt = datetime.now(timezone.utc)
+    time_short = now_dt.strftime("%H:%M")
+    user_key = user["username"]
+    chat_list = APP_STATE.setdefault("profe_web_chats", {}).setdefault(user_key, [])
+
+    chat_list.append(
+        {
+            "role": "user",
+            "mode_label": mode_obj["label"],
+            "content": prompt_text[:900],
+            "time_short": time_short,
+        }
+    )
+
+    ai_reply, source_tag = _call_gemini_profe_web(mode_obj["label"], prompt_text[:900])
+    chat_list.append(
+        {
+            "role": "assistant",
+            "source_tag": source_tag,
+            "content": ai_reply,
+            "time_short": time_short,
+        }
+    )
+    APP_STATE["profe_web_chats"][user_key] = chat_list[-40:]
+
+    return redirect(url_for("profe_web_hub", mode=mode_obj["id"]))
+
+
+@app.post("/profe-web/clear")
+def profe_web_clear():
+    if not has_accepted_terms():
+        return redirect(url_for("entry_point"))
+    user = get_active_session_user()
+    if not user:
+        return redirect(url_for("auth_hub"))
+
+    APP_STATE.setdefault("profe_web_chats", {})[user["username"]] = []
+    return redirect(url_for("profe_web_hub", msg="Historial de Profe Web limpiado."))
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
