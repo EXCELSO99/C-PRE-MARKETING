@@ -929,21 +929,6 @@ def _render_auth_page(flash_msg: str = "", flash_error: bool = False):
 
 
 
-@app.post("/accept-terms")
-def accept_terms():
-    if not request.form.get("accept_terms"):
-        return redirect(url_for("entry_point"))
-    APP_STATE["accepted_sessions"].add(get_client_token())
-    resp = make_response(redirect(url_for("auth_hub")))
-    resp.set_cookie(
-        "cpre_terms_ok",
-        app.config["TERMS_VERSION"],
-        max_age=60 * 60 * 24 * 30,
-        httponly=True,
-        samesite="Lax",
-    )
-    return resp
-
 
 @app.get("/auth")
 def auth_hub():
