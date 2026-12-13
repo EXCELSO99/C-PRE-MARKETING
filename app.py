@@ -4189,6 +4189,412 @@ def campaigns_delete(camp_id: str):
     camp_list = _seed_user_campaigns(user["username"])
     APP_STATE["user_campaigns"][user["username"]] = [c for c in camp_list if c["id"] != camp_id]
     return redirect(url_for("campaigns_hub", msg="Campaña eliminada."))
+HOOK_TEMPLATES_LIBRARY = [
+    {
+        "id": "tpl-contraste-2s",
+        "title": "El corte que salva tus primeros 2 segundos",
+        "category": "Retención",
+        "format_tag": "Video Corto 9:16",
+        "hook_line": "Si tu video empieza lento, nadie llega a ver tu mejor idea.",
+        "body_script": "Muestra primero el resultado o el cambio visual en el segundo cero. Luego explica en dos frases cortas cómo se hace y cierra con una pregunta directa.",
+        "cta_line": "Guarda este patrón y pruébalo en tu próxima pieza.",
+    },
+    {
+        "id": "tpl-error-comun",
+        "title": "Error frecuente que frena el crecimiento orgánico",
+        "category": "Estrategia",
+        "format_tag": "Carrusel / Reel",
+        "hook_line": "Casi todos cometen este fallo al publicar sin revisar el cierre.",
+        "body_script": "Señala el error exacto de forma directa, muestra la alternativa limpia y explica por qué aumenta la interacción real de la audiencia.",
+        "cta_line": "Comenta cuál de las dos opciones usarías tú.",
+    },
+    {
+        "id": "tpl-paso-rapido",
+        "title": "Fórmula rápida de 3 pasos accionables",
+        "category": "Valor Práctico",
+        "format_tag": "Guía Exprés",
+        "hook_line": "Tres pasos claros para ordenar una idea y convertirla en contenido.",
+        "body_script": "Paso 1: define un solo foco. Paso 2: arma un título concreto. Paso 3: deja un llamado a la acción simple sin distracciones.",
+        "cta_line": "Aplica estos 3 pasos antes de publicar hoy.",
+    },
+    {
+        "id": "tpl-prueba-real",
+        "title": "Antes y después de ajustar el mensaje",
+        "category": "Conversión",
+        "format_tag": "Comparativa",
+        "hook_line": "Mira la diferencia cuando cambias un texto vago por una promesa clara.",
+        "body_script": "Compara una versión genérica con una versión directa y enfocada en el beneficio real para quien lee o mira.",
+        "cta_line": "Envía esta plantilla a alguien que esté armando su marca.",
+    },
+    {
+        "id": "tpl-debate-sano",
+        "title": "Pregunta polarizante con dos posturas claras",
+        "category": "Comunidad",
+        "format_tag": "Interacción",
+        "hook_line": "¿Prefieres constancia diaria con piezas rápidas o menos piezas pero más pulidas?",
+        "body_script": "Explica brevemente el punto fuerte de cada postura sin descalificar ninguna y deja que la comunidad vote en comentarios.",
+        "cta_line": "Escribe A o B en los comentarios y dinos por qué.",
+    },
+    {
+        "id": "tpl-checklist-cierre",
+        "title": "Revisión exprés antes de darle publicar",
+        "category": "Calidad",
+        "format_tag": "Checklist",
+        "hook_line": "Revisa estos 3 puntos antes de subir tu próxima publicación.",
+        "body_script": "1. ¿Se entiende la idea en 3 segundos? 2. ¿El texto tiene buen contraste? 3. ¿El cierre invita a una acción clara?",
+        "cta_line": "Marca esta plantilla como favorita para consultarla rápido.",
+    },
+]
+
+TEMPLATE_STYLES = """
+<style>
+  .templates-hero {
+    background: linear-gradient(145deg, #090D16 0%, #111827 55%, #1E3A8A 100%);
+    color: #FFFFFF;
+    border-radius: 22px;
+    padding: 18px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 16px 36px rgba(15, 23, 42, 0.24);
+  }
+
+  .templates-hero h1,
+  .templates-hero h2 {
+    color: #FFFFFF;
+  }
+
+  .templates-hero p {
+    color: #CBD5E1;
+  }
+
+  .template-card {
+    background: rgba(255, 255, 255, 0.97);
+    border: 1px solid var(--border-soft);
+    border-radius: 18px;
+    padding: 15px;
+    box-shadow: 0 8px 22px rgba(17, 24, 39, 0.06);
+    animation: popIn 0.28s ease-out;
+  }
+
+  .template-hook-box {
+    background: #F0F6FF;
+    border-left: 4px solid var(--accent-blue);
+    border-radius: 12px;
+    padding: 10px 12px;
+    margin-top: 8px;
+    font-size: 0.88rem;
+    font-weight: 800;
+    color: var(--text-main);
+  }
+
+  .template-script-txt {
+    margin-top: 8px;
+    font-size: 0.84rem;
+    color: var(--text-muted);
+    line-height: 1.45;
+  }
+
+  .template-cta-line {
+    margin-top: 8px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--accent-red);
+  }
+</style>
+"""
+
+TEMPLATES_HUB_TEMPLATE = """
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Plantillas y Ganchos | C-PRE Marketing</title>
+  """ + BASE_STYLES + AUTH_STYLES + HOME_STYLES + NEWS_STYLES + CAMPAIGN_STYLES + TEMPLATE_STYLES + """
+</head>
+<body>
+  <div class="spark yellow"></div>
+  <div class="spark blue"></div>
+  <div class="spark red"></div>
+
+  <header class="top-header">
+    <div class="brand-title">C-PRE <span>MARKETING</span></div>
+    <form class="search-box" action="/search" method="get">
+      <input type="search" name="q" placeholder="Buscar..." aria-label="Buscar">
+    </form>
+  </header>
+
+  <main class="main-stage">
+    <section class="templates-hero">
+      <div class="badge-row">
+        <span class="pill-blue">ETAPA 9 · PLANTILLAS</span>
+        <span class="pill-red">GANCHOS Y GUIONES</span>
+      </div>
+      <h1>Plantillas y Ganchos</h1>
+      <p>
+        Usa estructuras probadas de apertura, desarrollo y cierre, o crea tus propias plantillas reutilizables.
+      </p>
+      <div class="profe-status-strip">
+        <span>Base: <strong>{{ base_count }}</strong></span>
+        <span>Personalizadas: <strong>{{ custom_count }}</strong></span>
+        <span>Favoritas: <strong>{{ fav_count }}</strong></span>
+      </div>
+    </section>
+
+    {% if flash_msg %}
+      <div class="flash-banner {{ 'flash-err' if flash_error else 'flash-ok' }}">
+        {{ flash_msg }}
+      </div>
+    {% endif %}
+
+    <section class="floating-panel">
+      <h2>Crear plantilla personalizada</h2>
+      <form class="form-stack" action="/templates/create" method="post" style="margin-top:10px;">
+        <input class="input-field" type="text" name="title" maxlength="95" placeholder="Nombre de la plantilla (ej. Gancho de Caso Real)" required>
+
+        <select class="select-field" name="category">
+          <option value="Retención">Categoría: Retención</option>
+          <option value="Estrategia">Categoría: Estrategia</option>
+          <option value="Valor Práctico">Categoría: Valor Práctico</option>
+          <option value="Conversión">Categoría: Conversión</option>
+          <option value="Comunidad">Categoría: Comunidad</option>
+          <option value="Calidad">Categoría: Calidad</option>
+        </select>
+
+        <input class="input-field" type="text" name="format_tag" maxlength="40" value="Video Corto 9:16" placeholder="Formato (ej. Video Corto 9:16, Carrusel)" required>
+
+        <input class="input-field" type="text" name="hook_line" maxlength="160" placeholder="Frase de apertura o gancho principal" required>
+
+        <textarea class="textarea-field" name="body_script" maxlength="420" placeholder="Desarrollo del guion o estructura del mensaje..." required></textarea>
+
+        <input class="input-field" type="text" name="cta_line" maxlength="120" placeholder="Cierre o llamado a la acción" required>
+
+        <button type="submit" class="btn-primary" style="margin-top:4px;">Guardar plantilla</button>
+      </form>
+    </section>
+
+    <div class="filter-chips">
+      {% for cat in categories %}
+        <a href="/templates?cat={{ cat }}" class="filter-chip {{ 'active' if active_cat == cat else '' }}">{{ cat }}</a>
+      {% endfor %}
+    </div>
+
+    {% for tpl in templates %}
+      <article class="template-card">
+        <div class="campaign-card-top">
+          <span class="campaign-title-txt">{{ tpl.title }}</span>
+          <span class="pill-blue">{{ tpl.format_tag }}</span>
+        </div>
+
+        <div class="badge-row">
+          <span class="pill-red">{{ tpl.category }}</span>
+          <span class="pill-blue">{{ 'PERSONALIZADA' if tpl.is_custom else 'BASE C-PRE' }}</span>
+        </div>
+
+        <div class="template-hook-box">“{{ tpl.hook_line }}”</div>
+        <div class="template-script-txt">{{ tpl.body_script }}</div>
+        <div class="template-cta-line">CTA: {{ tpl.cta_line }}</div>
+
+        <div class="news-actions">
+          <form action="/templates/favorite/{{ tpl.id }}" method="post" style="margin:0;">
+            <button type="submit" class="react-btn {{ 'saved' if tpl.is_favorite else '' }}">
+              {{ '★ Favorita' if tpl.is_favorite else '☆ Marcar favorita' }}
+            </button>
+          </form>
+
+          <form action="/templates/use/{{ tpl.id }}" method="post" style="margin:0;">
+            <button type="submit" class="react-btn liked">Usar en Estudio</button>
+          </form>
+
+          {% if tpl.is_custom %}
+            <form action="/templates/delete/{{ tpl.id }}" method="post" style="margin:0;">
+              <button type="submit" class="react-btn">Eliminar</button>
+            </form>
+          {% endif %}
+        </div>
+      </article>
+    {% else %}
+      <section class="floating-panel">
+        <h2>Sin plantillas en este filtro</h2>
+        <p>Elige otra categoría o crea una plantilla personalizada arriba.</p>
+      </section>
+    {% endfor %}
+  </main>
+
+  <nav class="bottom-dock">
+    <a href="/home" class="dock-btn"><span>Inicio</span></a>
+    <a href="/news" class="dock-btn"><span>Noticias</span></a>
+    <a href="/studio" class="dock-btn"><span>Estudio</span></a>
+    <a href="/profe-web" class="dock-btn"><span>Profe Web</span></a>
+    <a href="/profile" class="dock-btn active"><span>Perfil</span></a>
+  </nav>
+</body>
+</html>
+"""
+
+
+def _get_all_templates_for_user(username: str) -> list:
+    custom_map = APP_STATE.setdefault("custom_templates", {})
+    user_custom = custom_map.setdefault(username, [])
+    fav_set = APP_STATE.setdefault("favorite_templates", {}).setdefault(username, set())
+
+    merged = []
+    for item in user_custom:
+        copy_item = dict(item)
+        copy_item["is_custom"] = True
+        copy_item["is_favorite"] = copy_item["id"] in fav_set
+        merged.append(copy_item)
+
+    for item in HOOK_TEMPLATES_LIBRARY:
+        copy_item = dict(item)
+        copy_item["is_custom"] = False
+        copy_item["is_favorite"] = copy_item["id"] in fav_set
+        merged.append(copy_item)
+
+    return merged
+
+
+@app.get("/templates")
+def templates_hub():
+    if not has_accepted_terms():
+        return redirect(url_for("entry_point"))
+    user = get_active_session_user()
+    if not user:
+        return redirect(url_for("auth_hub", msg="Inicia sesión para explorar las plantillas y ganchos."))
+
+    username = user["username"]
+    all_tpls = _get_all_templates_for_user(username)
+    active_cat = (request.args.get("cat") or "Todas").strip()
+    categories = [
+        "Todas",
+        "Favoritas",
+        "Retención",
+        "Estrategia",
+        "Valor Práctico",
+        "Conversión",
+        "Comunidad",
+        "Calidad",
+    ]
+
+    if active_cat == "Favoritas":
+        filtered = [t for t in all_tpls if t["is_favorite"]]
+    elif active_cat != "Todas":
+        filtered = [t for t in all_tpls if t["category"].lower() == active_cat.lower()]
+    else:
+        filtered = all_tpls
+
+    custom_count = sum(1 for t in all_tpls if t["is_custom"])
+    fav_count = sum(1 for t in all_tpls if t["is_favorite"])
+
+    return render_template_string(
+        TEMPLATES_HUB_TEMPLATE,
+        templates=filtered,
+        categories=categories,
+        active_cat=active_cat,
+        base_count=len(HOOK_TEMPLATES_LIBRARY),
+        custom_count=custom_count,
+        fav_count=fav_count,
+        flash_msg=request.args.get("msg", ""),
+        flash_error=request.args.get("err", "0") == "1",
+    )
+
+
+@app.post("/templates/create")
+def templates_create():
+    if not has_accepted_terms():
+        return redirect(url_for("entry_point"))
+    user = get_active_session_user()
+    if not user:
+        return redirect(url_for("auth_hub"))
+
+    title = (request.form.get("title") or "").strip()
+    category = (request.form.get("category") or "Estrategia").strip()
+    format_tag = (request.form.get("format_tag") or "Video Corto 9:16").strip()
+    hook_line = (request.form.get("hook_line") or "").strip()
+    body_script = (request.form.get("body_script") or "").strip()
+    cta_line = (request.form.get("cta_line") or "").strip()
+
+    if len(title) < 3 or len(hook_line) < 6 or len(body_script) < 10:
+        return redirect(url_for("templates_hub", msg="Completa un título, gancho y desarrollo válido.", err=1))
+
+    new_tpl = {
+        "id": f"tpl-{int(datetime.now(timezone.utc).timestamp() * 1000)}",
+        "title": title[:95],
+        "category": category[:30],
+        "format_tag": (format_tag or "Video Corto 9:16")[:40],
+        "hook_line": hook_line[:160],
+        "body_script": body_script[:420],
+        "cta_line": (cta_line or "Comparte y guarda para luego")[:120],
+    }
+    user_custom = APP_STATE.setdefault("custom_templates", {}).setdefault(user["username"], [])
+    user_custom.insert(0, new_tpl)
+    APP_STATE["custom_templates"][user["username"]] = user_custom[:25]
+
+    return redirect(url_for("templates_hub", msg="Plantilla guardada en tu biblioteca."))
+
+
+@app.post("/templates/favorite/<tpl_id>")
+def templates_toggle_favorite(tpl_id: str):
+    if not has_accepted_terms():
+        return redirect(url_for("entry_point"))
+    user = get_active_session_user()
+    if not user:
+        return redirect(url_for("auth_hub"))
+
+    fav_set = APP_STATE.setdefault("favorite_templates", {}).setdefault(user["username"], set())
+    if tpl_id in fav_set:
+        fav_set.remove(tpl_id)
+        msg = "Plantilla quitada de favoritas."
+    else:
+        fav_set.add(tpl_id)
+        msg = "Plantilla marcada como favorita."
+
+    return redirect(url_for("templates_hub", msg=msg))
+
+
+@app.post("/templates/use/<tpl_id>")
+def templates_use_in_studio(tpl_id: str):
+    if not has_accepted_terms():
+        return redirect(url_for("entry_point"))
+    user = get_active_session_user()
+    if not user:
+        return redirect(url_for("auth_hub"))
+
+    all_tpls = _get_all_templates_for_user(user["username"])
+    chosen = next((t for t in all_tpls if t["id"] == tpl_id), None)
+    if not chosen:
+        return redirect(url_for("templates_hub", msg="Plantilla no encontrada.", err=1))
+
+    draft_item = {
+        "id": f"draft-tpl-{int(datetime.now(timezone.utc).timestamp() * 1000)}",
+        "scene_id": STUDIO_SCENES[0]["id"],
+        "scene_name": STUDIO_SCENES[0]["name"],
+        "format_label": "Vertical 9:16",
+        "headline": chosen["hook_line"][:90],
+        "subheadline": chosen["body_script"][:140],
+        "cta": chosen["cta_line"][:45],
+        "saved_at": datetime.now(timezone.utc).isoformat(),
+    }
+    user_drafts = APP_STATE.setdefault("studio_drafts", {}).setdefault(user["username"], [])
+    user_drafts.insert(0, draft_item)
+    APP_STATE["studio_drafts"][user["username"]] = user_drafts[:20]
+
+    return redirect(url_for("studio_workspace", msg="Plantilla cargada como borrador en el Estudio Visual."))
+
+
+@app.post("/templates/delete/<tpl_id>")
+def templates_delete_custom(tpl_id: str):
+    if not has_accepted_terms():
+        return redirect(url_for("entry_point"))
+    user = get_active_session_user()
+    if not user:
+        return redirect(url_for("auth_hub"))
+
+    user_custom = APP_STATE.setdefault("custom_templates", {}).setdefault(user["username"], [])
+    APP_STATE["custom_templates"][user["username"]] = [t for t in user_custom if t["id"] != tpl_id]
+    fav_set = APP_STATE.setdefault("favorite_templates", {}).setdefault(user["username"], set())
+    fav_set.discard(tpl_id)
+
+    return redirect(url_for("templates_hub", msg="Plantilla personalizada eliminada."))
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
