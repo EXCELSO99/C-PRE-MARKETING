@@ -5696,6 +5696,554 @@ def profile_portfolio_delete(item_id: str):
     prof = _get_or_init_profile(user)
     prof["portfolio"] = [x for x in prof.get("portfolio", []) if x["id"] != item_id]
     return redirect(url_for("profile_hub", msg="Elemento quitado del portafolio."))
+import io
+from flask import Response
+
+EXPORT_STYLES = """
+<style>
+  .export-hero {
+    background: linear-gradient(150deg, #090D16 0%, #111827 56%, #0052CC 100%);
+    color: #FFFFFF;
+    border-radius: 22px;
+    padding: 18px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 16px 36px rgba(0, 82, 204, 0.24);
+  }
+
+  .export-hero h1,
+  .export-hero h2 {
+    color: #FFFFFF;
+  }
+
+  .export-hero p {
+    color: #E2E8F0;
+  }
+
+  .backup-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 12px;
+  }
+
+  .backup-stat-tile {
+    background: #F8FAFC;
+    border: 1px solid var(--border-soft);
+    border-radius: 15px;
+    padding: 12px;
+  }
+
+  .backup-stat-k {
+    font-size: 0.72rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  .backup-stat-v {
+    font-size: 1.25rem;
+    font-weight: 900;
+    color: var(--text-main);
+    margin-top: 3px;
+  }
+
+  .backup-stat-s {
+    font-size: 0.74rem;
+    color: var(--accent-blue);
+    font-weight: 700;
+    margin-top: 2px;
+  }
+
+  .json-preview-box {
+    background: #0B1120;
+    color: #E2E8F0;
+    border-radius: 15px;
+    padding: 13px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.76rem;
+    line-height: 1.48;
+    max-height: 230px;
+    overflow: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+    border: 1px solid rgba(56, 189, 248, 0.24);
+    margin-top: 10px;
+  }
+
+  .snapshot-card {
+    background: #F9FAFB;
+    border: 1px solid var(--border-soft);
+    border-left: 4px solid var(--accent-blue);
+    border-radius: 15px;
+    padding: 13px;
+    margin-top: 10px;
+  }
+
+  .snapshot-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 5px;
+  }
+
+  .snapshot-title {
+    font-size: 0.92rem;
+    font-weight: 800;
+    color: var(--text-main);
+  }
+
+  .download-bar-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 12px;
+  }
+
+  .download-action-link {
+    text-decoration: none;
+    text-align: center;
+    padding: 11px 12px;
+    border-radius: 13px;
+    font-size: 0.82rem;
+    font-weight: 800;
+    display: block;
+  }
+
+  .dl-blue {
+    background: var(--accent-blue);
+    color: #FFFFFF;
+    box-shadow: 0 6px 16px rgba(0, 82, 204, 0.22);
+  }
+
+  .dl-red {
+    background: rgba(217, 45, 32, 0.1);
+    color: var(--accent-red);
+    border: 1px solid rgba(217, 45, 32, 0.25);
+  }
+</style>
+"""
+
+EXPORT_HUB_TEMPLATE = """
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Exportación y Respaldo | C-PRE Marketing</title>
+  """ + BASE_STYLES + AUTH_STYLES + HOME_STYLES + NEWS_STYLES + CAMPAIGN_STYLES + EXPORT_STYLES + """
+</head>
+<body>
+  <div class="spark yellow"></div>
+  <div class="spark blue"></div>
+  <div class="spark red"></div>
+
+  <header class="top-header">
+    <div class="brand-title">C-PRE <span>MARKETING</span></div>
+    <form class="search-box" action="/search" method="get">
+      <input type="search" name="q" placeholder="Buscar..." aria-label="Buscar">
+    </form>
+  </header>
+
+  <main class="main-stage">
+    <section class="export-hero">
+      <div class="badge-row">
+        <span class="pill-blue">ETAPA 14 · RESPALDO</span>
+        <span class="pill-red">PORTABILIDAD TOTAL</span>
+      </div>
+      <h1>Exportación y Respaldo</h1>
+      <p>
+        Descarga tus campañas, borradores, calendario, plantillas y preferencias en JSON o reporte TXT, o crea puntos de restauración internos.
+      </p>
+      <div class="profe-status-strip">
+        <span>Cuenta: <strong>@{{ username }}</strong></span>
+        <span>Snapshots: <strong>{{ snapshots|length }}</strong></span>
+        <span>Peso JSON: <strong>{{ payload_kb }} KB</strong></span>
+      </div>
+    </section>
+
+    {% if flash_msg %}
+      <div class="flash-banner {{ 'flash-err' if flash_error else 'flash-ok' }}">
+        {{ flash_msg }}
+      </div>
+    {% endif %}
+
+    <section class="floating-panel">
+      <h2>Inventario listo para exportar</h2>
+      <div class="backup-grid-2">
+        <div class="backup-stat-tile">
+          <div class="backup-stat-k">Campañas</div>
+          <div class="backup-stat-v">{{ summary.campaigns }}</div>
+          <div class="backup-stat-s">Metas y progreso</div>
+        </div>
+        <div class="backup-stat-tile">
+          <div class="backup-stat-k">Estudio Visual</div>
+          <div class="backup-stat-v">{{ summary.drafts }}</div>
+          <div class="backup-stat-s">Piezas guardadas</div>
+        </div>
+        <div class="backup-stat-tile">
+          <div class="backup-stat-k">Agenda Editorial</div>
+          <div class="backup-stat-v">{{ summary.calendar }}</div>
+          <div class="backup-stat-s">Bloques semanales</div>
+        </div>
+        <div class="backup-stat-tile">
+          <div class="backup-stat-k">Plantillas & Chat</div>
+          <div class="backup-stat-v">{{ summary.custom_templates + summary.ai_messages }}</div>
+          <div class="backup-stat-s">Guiones e historial</div>
+        </div>
+      </div>
+
+      <div class="download-bar-grid">
+        <a href="/export/download/json" class="download-action-link dl-blue">Descargar JSON Completo</a>
+        <a href="/export/download/txt" class="download-action-link dl-red">Descargar Resumen TXT</a>
+      </div>
+    </section>
+
+    <section class="floating-panel">
+      <div class="badge-row">
+        <span class="pill-blue">PUNTOS DE RESTAURACIÓN</span>
+        <span class="pill-red">SNAPSHOTS INTERNOS</span>
+      </div>
+      <h2>Guardar copia de seguridad rápida</h2>
+      <form class="form-stack" action="/export/snapshot/create" method="post" style="margin-top:10px;">
+        <input class="input-field" type="text" name="snapshot_label" maxlength="80" placeholder="Etiqueta del respaldo (ej. Antes de campaña semanal)" required>
+        <button type="submit" class="btn-primary">Crear punto de restauración</button>
+      </form>
+
+      {% for snap in snapshots %}
+        <article class="snapshot-card">
+          <div class="snapshot-card-head">
+            <span class="snapshot-title">{{ snap.label }}</span>
+            <span class="pill-blue">{{ snap.created_short }}</span>
+          </div>
+          <p style="font-size:0.8rem;">
+            Incluye {{ snap.counts_line }}
+          </p>
+          <div class="news-actions">
+            <form action="/export/snapshot/restore/{{ snap.id }}" method="post" style="margin:0;">
+              <button type="submit" class="react-btn saved">Restaurar este estado</button>
+            </form>
+            <form action="/export/snapshot/delete/{{ snap.id }}" method="post" style="margin:0;">
+              <button type="submit" class="react-btn liked">Eliminar</button>
+            </form>
+          </div>
+        </article>
+      {% else %}
+        <p style="margin-top:10px;">Aún no has creado puntos de restauración manuales en esta sesión.</p>
+      {% endfor %}
+    </section>
+
+    <section class="floating-panel">
+      <div class="badge-row">
+        <span class="pill-blue">IMPORTAR RESPALDO</span>
+        <span class="pill-red">JSON VALIDADO</span>
+      </div>
+      <h2>Restaurar desde código JSON</h2>
+      <p>Pega aquí el contenido de un archivo JSON exportado previamente desde C-PRE Marketing para recuperar tus datos.</p>
+      <form class="form-stack" action="/export/import" method="post" style="margin-top:10px;">
+        <textarea class="textarea-field" name="raw_json" placeholder='{"app": "C-PRE Marketing", "data": ...}' required></textarea>
+        <button type="submit" class="btn-secondary-blue">Importar y fusionar respaldo</button>
+      </form>
+    </section>
+
+    <section class="floating-panel">
+      <div class="campaign-card-top">
+        <h2 style="margin:0;">Vista previa del paquete JSON</h2>
+        <button type="button" class="react-btn saved" onclick="copyBackupJson()">Copiar JSON</button>
+      </div>
+      <pre id="backupJsonPreview" class="json-preview-box">{{ preview_json }}</pre>
+    </section>
+  </main>
+
+  <nav class="bottom-dock">
+    <a href="/home" class="dock-btn"><span>Inicio</span></a>
+    <a href="/news" class="dock-btn"><span>Noticias</span></a>
+    <a href="/studio" class="dock-btn"><span>Estudio</span></a>
+    <a href="/profe-web" class="dock-btn"><span>Profe Web</span></a>
+    <a href="/profile" class="dock-btn active"><span>Perfil</span></a>
+  </nav>
+
+  <script>
+    (function() {
+      window.copyBackupJson = function() {
+        const box = document.getElementById("backupJsonPreview");
+        if (!box) return;
+        const txt = box.textContent || "";
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(txt).catch(function() {});
+        }
+      };
+    })();
+  </script>
+</body>
+</html>
+"""
+
+
+def _collect_user_workspace_bundle(user_obj: dict) -> dict:
+    username = user_obj["username"]
+    campaigns = list(APP_STATE.get("user_campaigns", {}).get(username, []))
+    drafts = list(APP_STATE.get("studio_drafts", {}).get(username, []))
+    calendar_items = list(APP_STATE.get("editorial_calendar", {}).get(username, []))
+    custom_templates = list(APP_STATE.get("custom_templates", {}).get(username, []))
+    favorite_templates = sorted(list(APP_STATE.get("favorite_templates", {}).get(username, set())))
+    roulette_history = list(APP_STATE.get("roulette_history", {}).get(username, []))
+    profe_chats = list(APP_STATE.get("profe_web_chats", {}).get(username, []))
+    profile_data = dict(APP_STATE.get("creator_profiles", {}).get(username, {}))
+    settings_data = dict(APP_STATE.get("user_settings", {}).get(username, {}))
+
+    return {
+        "app": "C-PRE Marketing",
+        "schema_version": "1.0",
+        "exported_at": datetime.now(timezone.utc).isoformat(),
+        "account": {
+            "username": username,
+            "provider": user_obj.get("provider", "C-PRE"),
+        },
+        "data": {
+            "profile": profile_data,
+            "settings": settings_data,
+            "campaigns": campaigns,
+            "studio_drafts": drafts,
+            "editorial_calendar": calendar_items,
+            "custom_templates": custom_templates,
+            "favorite_templates": favorite_templates,
+            "roulette_history": roulette_history,
+            "profe_web_chats": profe_chats,
+        },
+    }
+
+
+def _apply_workspace_bundle(user_obj: dict, bundle: dict) -> None:
+    username = user_obj["username"]
+    data = bundle.get("data") if isinstance(bundle.get("data"), dict) else {}
+
+    if isinstance(data.get("campaigns"), list):
+        APP_STATE.setdefault("user_campaigns", {})[username] = data["campaigns"][:30]
+    if isinstance(data.get("studio_drafts"), list):
+        APP_STATE.setdefault("studio_drafts", {})[username] = data["studio_drafts"][:25]
+    if isinstance(data.get("editorial_calendar"), list):
+        APP_STATE.setdefault("editorial_calendar", {})[username] = data["editorial_calendar"][:50]
+    if isinstance(data.get("custom_templates"), list):
+        APP_STATE.setdefault("custom_templates", {})[username] = data["custom_templates"][:25]
+    if isinstance(data.get("favorite_templates"), list):
+        APP_STATE.setdefault("favorite_templates", {})[username] = set(str(x) for x in data["favorite_templates"])
+    if isinstance(data.get("roulette_history"), list):
+        APP_STATE.setdefault("roulette_history", {})[username] = data["roulette_history"][:25]
+    if isinstance(data.get("profe_web_chats"), list):
+        APP_STATE.setdefault("profe_web_chats", {})[username] = data["profe_web_chats"][:40]
+    if isinstance(data.get("profile"), dict) and data["profile"]:
+        prof_copy = dict(data["profile"])
+        prof_copy["username"] = username
+        APP_STATE.setdefault("creator_profiles", {})[username] = prof_copy
+    if isinstance(data.get("settings"), dict) and data["settings"]:
+        APP_STATE.setdefault("user_settings", {})[username] = dict(data["settings"])
+
+
+def _build_plain_text_report(bundle: dict) -> str:
+    acc = bundle.get("account", {})
+    data = bundle.get("data", {})
+    lines = [
+        "====================================================",
+        "REPORTE DE RESPALDO - C-PRE MARKETING",
+        "====================================================",
+        f"Usuario: @{acc.get('username', 'creador')}",
+        f"Proveedor: {acc.get('provider', 'C-PRE')}",
+        f"Fecha UTC: {bundle.get('exported_at', '')}",
+        "",
+        "--- RESUMEN GENERAL ---",
+        f"* Campañas registradas: {len(data.get('campaigns', []))}",
+        f"* Borradores en Estudio: {len(data.get('studio_drafts', []))}",
+        f"* Piezas en Calendario: {len(data.get('editorial_calendar', []))}",
+        f"* Plantillas personalizadas: {len(data.get('custom_templates', []))}",
+        f"* Giros de Ruleta: {len(data.get('roulette_history', []))}",
+        f"* Mensajes Profe Web: {len(data.get('profe_web_chats', []))}",
+        "",
+        "--- CAMPAÑAS ---",
+    ]
+    for c in data.get("campaigns", []):
+        lines.append(
+            f"- [{c.get('status', 'active').upper()}] {c.get('name', '')} "
+            f"({c.get('channel', '')}): {c.get('current_value', 0)}/{c.get('goal_value', 0)}"
+        )
+
+    lines.append("")
+    lines.append("--- BORRADORES DE ESTUDIO ---")
+    for d in data.get("studio_drafts", []):
+        lines.append(
+            f"- {d.get('headline', '')} | {d.get('format_label', '')} | Escena: {d.get('scene_name', '')}"
+        )
+
+    lines.append("")
+    lines.append("--- CALENDARIO EDITORIAL ---")
+    for e in data.get("editorial_calendar", []):
+        state_txt = "PUBLICADA" if e.get("is_done") else "PENDIENTE"
+        lines.append(
+            f"- [{state_txt}] {e.get('day_name', '')} {e.get('time_slot', '')} "
+            f"({e.get('channel', '')}): {e.get('piece_title', '')}"
+        )
+
+    return "\n".join(lines)
+
+
+@app.get("/export")
+def export_hub():
+    if not has_accepted_terms():
+        return redirect(url_for("entry_point"))
+    user = get_active_session_user()
+    if not user:
+        return redirect(url_for("auth_hub", msg="Inicia sesión para exportar o respaldar tus datos."))
+
+    username = user["username"]
+    bundle = _collect_user_workspace_bundle(user)
+    json_str = json.dumps(bundle, ensure_ascii=False, indent=2)
+    payload_kb = round(max(0.2, len(json_str.encode("utf-8")) / 1024.0), 1)
+    data = bundle["data"]
+
+    summary = {
+        "campaigns": len(data["campaigns"]),
+        "drafts": len(data["studio_drafts"]),
+        "calendar": len(data["editorial_calendar"]),
+        "custom_templates": len(data["custom_templates"]),
+        "ai_messages": len(data["profe_web_chats"]),
+    }
+
+    snapshots = APP_STATE.setdefault("workspace_snapshots", {}).setdefault(username, [])
+
+    return render_template_string(
+        EXPORT_HUB_TEMPLATE,
+        username=username,
+        summary=summary,
+        snapshots=snapshots,
+        payload_kb=payload_kb,
+        preview_json=json_str[:4500],
+        flash_msg=request.args.get("msg", ""),
+        flash_error=request.args.get("err", "0") == "1",
+    )
+
+
+@app.get("/export/download/json")
+def export_download_json():
+    if not has_accepted_terms():
+        return redirect(url_for("entry_point"))
+    user = get_active_session_user()
+    if not user:
+        return redirect(url_for("auth_hub"))
+
+    bundle = _collect_user_workspace_bundle(user)
+    raw = json.dumps(bundle, ensure_ascii=False, indent=2)
+    filename = f"cpre_backup_{user['username']}.json"
+    return Response(
+        raw,
+        mimetype="application/json; charset=utf-8",
+        headers={"Content-Disposition": f"attachment; filename={filename}"},
+    )
+
+
+@app.get("/export/download/txt")
+def export_download_txt():
+    if not has_accepted_terms():
+        return redirect(url_for("entry_point"))
+    user = get_active_session_user()
+    if not user:
+        return redirect(url_for("auth_hub"))
+
+    bundle = _collect_user_workspace_bundle(user)
+    report_txt = _build_plain_text_report(bundle)
+    filename = f"cpre_reporte_{user['username']}.txt"
+    return Response(
+        report_txt,
+        mimetype="text/plain; charset=utf-8",
+        headers={"Content-Disposition": f"attachment; filename={filename}"},
+    )
+
+
+@app.post("/export/snapshot/create")
+def export_create_snapshot():
+    if not has_accepted_terms():
+        return redirect(url_for("entry_point"))
+    user = get_active_session_user()
+    if not user:
+        return redirect(url_for("auth_hub"))
+
+    label = (request.form.get("snapshot_label") or "").strip()
+    if len(label) < 3:
+        return redirect(url_for("export_hub", msg="Escribe una etiqueta clara para identificar el respaldo.", err=1))
+
+    bundle = _collect_user_workspace_bundle(user)
+    data = bundle["data"]
+    now_dt = datetime.now(timezone.utc)
+    snap_entry = {
+        "id": f"snap-{int(now_dt.timestamp() * 1000)}",
+        "label": label[:80],
+        "created_short": now_dt.strftime("%d/%m %H:%M"),
+        "counts_line": (
+            f"{len(data['campaigns'])} campaña(s), "
+            f"{len(data['studio_drafts'])} borrador(es), "
+            f"{len(data['editorial_calendar'])} pieza(s) agendada(s)."
+        ),
+        "bundle": bundle,
+    }
+    user_snaps = APP_STATE.setdefault("workspace_snapshots", {}).setdefault(user["username"], [])
+    user_snaps.insert(0, snap_entry)
+    APP_STATE["workspace_snapshots"][user["username"]] = user_snaps[:12]
+
+    return redirect(url_for("export_hub", msg="Punto de restauración guardado correctamente."))
+
+
+@app.post("/export/snapshot/restore/<snap_id>")
+def export_restore_snapshot(snap_id: str):
+    if not has_accepted_terms():
+        return redirect(url_for("entry_point"))
+    user = get_active_session_user()
+    if not user:
+        return redirect(url_for("auth_hub"))
+
+    user_snaps = APP_STATE.setdefault("workspace_snapshots", {}).setdefault(user["username"], [])
+    target = next((s for s in user_snaps if s["id"] == snap_id), None)
+    if not target:
+        return redirect(url_for("export_hub", msg="No se encontró el punto de restauración.", err=1))
+
+    _apply_workspace_bundle(user, target["bundle"])
+    return redirect(url_for("export_hub", msg=f"Estado '{target['label']}' restaurado con éxito."))
+
+
+@app.post("/export/snapshot/delete/<snap_id>")
+def export_delete_snapshot(snap_id: str):
+    if not has_accepted_terms():
+        return redirect(url_for("entry_point"))
+    user = get_active_session_user()
+    if not user:
+        return redirect(url_for("auth_hub"))
+
+    user_snaps = APP_STATE.setdefault("workspace_snapshots", {}).setdefault(user["username"], [])
+    APP_STATE["workspace_snapshots"][user["username"]] = [s for s in user_snaps if s["id"] != snap_id]
+    return redirect(url_for("export_hub", msg="Punto de restauración eliminado."))
+
+
+@app.post("/export/import")
+def export_import_json():
+    if not has_accepted_terms():
+        return redirect(url_for("entry_point"))
+    user = get_active_session_user()
+    if not user:
+        return redirect(url_for("auth_hub"))
+
+    raw_json = (request.form.get("raw_json") or "").strip()
+    if not raw_json:
+        return redirect(url_for("export_hub", msg="Pega un paquete JSON antes de importar.", err=1))
+
+    try:
+        parsed = json.loads(raw_json)
+    except ValueError:
+        return redirect(url_for("export_hub", msg="El texto ingresado no es un JSON válido.", err=1))
+
+    if not isinstance(parsed, dict) or parsed.get("app") != "C-PRE Marketing" or not isinstance(parsed.get("data"), dict):
+        return redirect(url_for("export_hub", msg="El formato del JSON no corresponde a un respaldo de C-PRE Marketing.", err=1))
+
+    _apply_workspace_bundle(user, parsed)
+    return redirect(url_for("export_hub", msg="Respaldo importado y aplicado a tu cuenta."))
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
