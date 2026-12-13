@@ -5341,6 +5341,361 @@ def analytics_hub():
         flash_error=request.args.get("err", "0") == "1",
         **snap,
     )
+PROFILE_STYLES = """
+<style>
+  .profile-hero {
+    background: linear-gradient(150deg, #090D16 0%, #111827 55%, #1E293B 100%);
+    color: #FFFFFF;
+    border-radius: 22px;
+    padding: 18px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 16px 36px rgba(15, 23, 42, 0.24);
+  }
+
+  .profile-hero h1,
+  .profile-hero h2 {
+    color: #FFFFFF;
+  }
+
+  .profile-hero p {
+    color: #CBD5E1;
+  }
+
+  .profile-identity-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-top: 8px;
+  }
+
+  .profile-avatar-badge {
+    width: 60px;
+    height: 60px;
+    border-radius: 18px;
+    background: linear-gradient(135deg, var(--accent-blue) 0%, var(--accent-red) 100%);
+    color: #FFFFFF;
+    font-size: 1.35rem;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+    border: 2px solid rgba(255, 255, 255, 0.28);
+  }
+
+  .profile-handle-txt {
+    font-size: 1.2rem;
+    font-weight: 900;
+    color: #FFFFFF;
+    line-height: 1.15;
+  }
+
+  .profile-role-txt {
+    font-size: 0.84rem;
+    color: #93C5FD;
+    font-weight: 700;
+    margin-top: 3px;
+  }
+
+  .profile-bio-box {
+    margin-top: 12px;
+    padding: 11px 13px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    font-size: 0.85rem;
+    color: #E2E8F0;
+    line-height: 1.42;
+  }
+
+  .module-nav-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 10px;
+  }
+
+  .module-jump-btn {
+    text-decoration: none;
+    background: #F8FAFC;
+    border: 1px solid var(--border-soft);
+    border-radius: 14px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    color: var(--text-main);
+  }
+
+  .module-jump-title {
+    font-size: 0.88rem;
+    font-weight: 800;
+    color: var(--text-main);
+  }
+
+  .module-jump-meta {
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+
+  .portfolio-card {
+    background: #F9FAFB;
+    border: 1px solid var(--border-soft);
+    border-left: 4px solid var(--accent-blue);
+    border-radius: 14px;
+    padding: 12px;
+    margin-top: 10px;
+  }
+</style>
+"""
+
+PROFILE_HUB_TEMPLATE = """
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Perfil y Portafolio | C-PRE Marketing</title>
+  """ + BASE_STYLES + AUTH_STYLES + HOME_STYLES + NEWS_STYLES + CAMPAIGN_STYLES + PROFILE_STYLES + """
+</head>
+<body>
+  <div class="spark yellow"></div>
+  <div class="spark blue"></div>
+  <div class="spark red"></div>
+
+  <header class="top-header">
+    <div class="brand-title">C-PRE <span>MARKETING</span></div>
+    <form class="search-box" action="/search" method="get">
+      <input type="search" name="q" placeholder="Buscar..." aria-label="Buscar">
+    </form>
+  </header>
+
+  <main class="main-stage">
+    <section class="profile-hero">
+      <div class="badge-row">
+        <span class="pill-blue">ETAPA 12 · PERFIL</span>
+        <span class="pill-red">{{ profile.provider }}</span>
+      </div>
+
+      <div class="profile-identity-row">
+        <div class="profile-avatar-badge">{{ profile.initials }}</div>
+        <div>
+          <div class="profile-handle-txt">@{{ profile.username }}</div>
+          <div class="profile-role-txt">{{ profile.brand_role }} · {{ profile.niche }}</div>
+        </div>
+      </div>
+
+      <div class="profile-bio-box">{{ profile.bio }}</div>
+
+      <div class="profe-status-strip">
+        <span>Campañas: <strong>{{ counts.campaigns }}</strong></span>
+        <span>Borradores: <strong>{{ counts.drafts }}</strong></span>
+        <span>Agenda: <strong>{{ counts.calendar }}</strong></span>
+      </div>
+    </section>
+
+    {% if flash_msg %}
+      <div class="flash-banner {{ 'flash-err' if flash_error else 'flash-ok' }}">
+        {{ flash_msg }}
+      </div>
+    {% endif %}
+
+    <section class="floating-panel">
+      <h2>Módulos de trabajo</h2>
+      <div class="module-nav-grid">
+        <a href="/campaigns" class="module-jump-btn">
+          <span class="module-jump-title">Campañas</span>
+          <span class="module-jump-meta">{{ counts.campaigns }} registrada(s)</span>
+        </a>
+        <a href="/templates" class="module-jump-btn">
+          <span class="module-jump-title">Plantillas</span>
+          <span class="module-jump-meta">{{ counts.templates }} disponible(s)</span>
+        </a>
+        <a href="/calendar" class="module-jump-btn">
+          <span class="module-jump-title">Calendario</span>
+          <span class="module-jump-meta">{{ counts.calendar }} pieza(s)</span>
+        </a>
+        <a href="/analytics" class="module-jump-btn">
+          <span class="module-jump-title">Analítica</span>
+          <span class="module-jump-meta">Score {{ counts.score }}/100</span>
+        </a>
+      </div>
+    </section>
+
+    <section class="floating-panel">
+      <h2>Editar perfil de creador</h2>
+      <form class="form-stack" action="/profile/update" method="post" style="margin-top:10px;">
+        <input class="input-field" type="text" name="brand_role" maxlength="60" value="{{ profile.brand_role }}" placeholder="Rol o título (ej. Creador Digital / Estratega)" required>
+        <input class="input-field" type="text" name="niche" maxlength="60" value="{{ profile.niche }}" placeholder="Enfoque o nicho (ej. Contenido y Crecimiento)" required>
+        <textarea class="textarea-field" name="bio" maxlength="260" placeholder="Descripción breve de tu proyecto o enfoque..." required>{{ profile.bio }}</textarea>
+        <button type="submit" class="btn-primary" style="margin-top:4px;">Guardar cambios del perfil</button>
+      </form>
+    </section>
+
+    <section class="floating-panel">
+      <div class="badge-row">
+        <span class="pill-blue">PORTAFOLIO RÁPIDO</span>
+        <span class="pill-red">{{ portfolio_items|length }} PIEZA(S)</span>
+      </div>
+      <h2>Destacados guardados</h2>
+
+      <form class="form-stack" action="/profile/portfolio/add" method="post" style="margin-top:10px;">
+        <input class="input-field" type="text" name="item_title" maxlength="85" placeholder="Título del proyecto o pieza destacada" required>
+        <input class="input-field" type="text" name="item_summary" maxlength="180" placeholder="Resultado, formato o nota breve del proyecto" required>
+        <button type="submit" class="btn-secondary-blue">Añadir al portafolio</button>
+      </form>
+
+      {% for item in portfolio_items %}
+        <article class="portfolio-card">
+          <div class="draft-item-head">
+            <span class="draft-item-title">{{ item.title }}</span>
+            <form action="/profile/portfolio/delete/{{ item.id }}" method="post" style="margin:0;">
+              <button type="submit" class="react-btn liked" style="padding:4px 9px; font-size:0.72rem;">Quitar</button>
+            </form>
+          </div>
+          <p style="font-size:0.83rem;">{{ item.summary }}</p>
+        </article>
+      {% else %}
+        <p style="margin-top:10px;">Agrega aquí tus piezas o campañas destacadas para tenerlas a mano.</p>
+      {% endfor %}
+
+      <div class="welcome-cta-row">
+        <a href="/auth" class="btn-chip-blue">Cambiar / Conectar Cuenta</a>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-dock">
+    <a href="/home" class="dock-btn"><span>Inicio</span></a>
+    <a href="/news" class="dock-btn"><span>Noticias</span></a>
+    <a href="/studio" class="dock-btn"><span>Estudio</span></a>
+    <a href="/profe-web" class="dock-btn"><span>Profe Web</span></a>
+    <a href="/profile" class="dock-btn active"><span>Perfil</span></a>
+  </nav>
+</body>
+</html>
+"""
+
+
+def _get_or_init_profile(user_obj: dict) -> dict:
+    username = user_obj["username"]
+    store = APP_STATE.setdefault("creator_profiles", {})
+    if username not in store:
+        clean_init = (username[:2] or "CP").upper()
+        store[username] = {
+            "username": username,
+            "provider": user_obj.get("provider", "C-PRE"),
+            "initials": clean_init,
+            "brand_role": "Creador & Estratega",
+            "niche": "Marketing & Contenido",
+            "bio": "Construyendo piezas visuales, ganchos directos y campañas consistentes en C-PRE Marketing.",
+            "portfolio": [
+                {
+                    "id": "port-init-1",
+                    "title": "Serie de Ganchos Cortos",
+                    "summary": "Secuencia de aperturas rápidas enfocada en retención inicial.",
+                }
+            ],
+        }
+    else:
+        store[username]["provider"] = user_obj.get("provider", store[username].get("provider", "C-PRE"))
+    return store[username]
+
+
+@app.get("/profile")
+def profile_hub():
+    if not has_accepted_terms():
+        return redirect(url_for("entry_point"))
+    user = get_active_session_user()
+    if not user:
+        return redirect(url_for("auth_hub", msg="Inicia sesión para ver tu perfil."))
+
+    username = user["username"]
+    prof = _get_or_init_profile(user)
+    snap = _build_analytics_snapshot(username, "7 Días") if "_build_analytics_snapshot" in globals() else {}
+
+    counts = {
+        "campaigns": len(APP_STATE.get("user_campaigns", {}).get(username, [])),
+        "drafts": len(APP_STATE.get("studio_drafts", {}).get(username, [])),
+        "calendar": len(APP_STATE.get("editorial_calendar", {}).get(username, [])),
+        "templates": snap.get("total_templates", len(HOOK_TEMPLATES_LIBRARY) if "HOOK_TEMPLATES_LIBRARY" in globals() else 0),
+        "score": snap.get("creative_score", 25),
+    }
+
+    return render_template_string(
+        PROFILE_HUB_TEMPLATE,
+        profile=prof,
+        counts=counts,
+        portfolio_items=prof.get("portfolio", []),
+        flash_msg=request.args.get("msg", ""),
+        flash_error=request.args.get("err", "0") == "1",
+    )
+
+
+@app.post("/profile/update")
+def profile_update():
+    if not has_accepted_terms():
+        return redirect(url_for("entry_point"))
+    user = get_active_session_user()
+    if not user:
+        return redirect(url_for("auth_hub"))
+
+    brand_role = (request.form.get("brand_role") or "").strip()
+    niche = (request.form.get("niche") or "").strip()
+    bio = (request.form.get("bio") or "").strip()
+
+    if len(brand_role) < 2 or len(niche) < 2 or len(bio) < 8:
+        return redirect(url_for("profile_hub", msg="Completa tu rol, nicho y biografía con suficiente detalle.", err=1))
+
+    prof = _get_or_init_profile(user)
+    prof["brand_role"] = brand_role[:60]
+    prof["niche"] = niche[:60]
+    prof["bio"] = bio[:260]
+
+    return redirect(url_for("profile_hub", msg="Perfil actualizado correctamente."))
+
+
+@app.post("/profile/portfolio/add")
+def profile_portfolio_add():
+    if not has_accepted_terms():
+        return redirect(url_for("entry_point"))
+    user = get_active_session_user()
+    if not user:
+        return redirect(url_for("auth_hub"))
+
+    title = (request.form.get("item_title") or "").strip()
+    summary = (request.form.get("item_summary") or "").strip()
+    if len(title) < 3 or len(summary) < 5:
+        return redirect(url_for("profile_hub", msg="Escribe un título y resumen breve para el portafolio.", err=1))
+
+    prof = _get_or_init_profile(user)
+    items = prof.setdefault("portfolio", [])
+    items.insert(
+        0,
+        {
+            "id": f"port-{int(datetime.now(timezone.utc).timestamp() * 1000)}",
+            "title": title[:85],
+            "summary": summary[:180],
+        },
+    )
+    prof["portfolio"] = items[:20]
+
+    return redirect(url_for("profile_hub", msg="Elemento añadido a tu portafolio."))
+
+
+@app.post("/profile/portfolio/delete/<item_id>")
+def profile_portfolio_delete(item_id: str):
+    if not has_accepted_terms():
+        return redirect(url_for("entry_point"))
+    user = get_active_session_user()
+    if not user:
+        return redirect(url_for("auth_hub"))
+
+    prof = _get_or_init_profile(user)
+    prof["portfolio"] = [x for x in prof.get("portfolio", []) if x["id"] != item_id]
+    return redirect(url_for("profile_hub", msg="Elemento quitado del portafolio."))
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
