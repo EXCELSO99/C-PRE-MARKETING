@@ -6760,54 +6760,7 @@ def _build_plain_text_report(bundle: dict) -> str:
             f"- [{g.get('spun_at_short', '--:--')}] {g.get('label', '')}: {g.get('title', '')}"
         )
 
-    return "\n".join(lines)
-
-
-@app.get("/export")
-def export_hub():
-    if not has_accepted_terms():
-        return redirect(url_for("entry_point"))
-    user = get_active_session_user()
-    if not user:
-        return redirect(url_for("auth_hub", msg="Inicia sesión para exportar o respaldar tus datos."))
-
-    username = user["username"]
-    bundle = _collect_user_workspace_bundle(user)
-    json_str = json.dumps(bundle, ensure_ascii=False, indent=2)
-    payload_kb = round(max(0.2, len(json_str.encode("utf-8")) / 1024.0), 1)
-    data = bundle["data"]
-
-    summary = {
-        "campaigns": len(data["campaigns"]),
-        "drafts": len(data["studio_drafts"]),
-        "calendar": len(data["editorial_calendar"]),
-        "custom_templates": len(data["custom_templates"]),
-        "ai_messages": len(data["profe_web_chats"]),
-    }
-
-    module_rows = [
-        {"label": "Campañas", "count": len(data["campaigns"])},
-        {"label": "Borradores de Estudio", "count": len(data["studio_drafts"])},
-        {"label": "Calendario Editorial", "count": len(data["editorial_calendar"])},
-        {"label": "Plantillas Propias", "count": len(data["custom_templates"])},
-        {"label": "Giros de Ruleta", "count": len(data["roulette_history"])},
-        {"label": "Mensajes Profe Web", "count": len(data["profe_web_chats"])},
-    ]
-
-    snapshots = APP_STATE.setdefault("workspace_snapshots", {}).setdefault(username, [])
-
-    return render_template_string(
-        EXPORT_HUB_TEMPLATE,
-        username=username,
-        summary=summary,
-        module_rows=module_rows,
-        snapshots=snapshots,
-        payload_kb=payload_kb,
-        preview_json=json_str[:5500],
-        faq_items=EXPORT_FAQ_ITEMS,
-        flash_msg=request.args.get("msg", ""),
-        flash_error=request.args.get("err", "0") == "1",
-    )
+    return "\n".join(li
 
 
 @app.get("/export/download/json")
