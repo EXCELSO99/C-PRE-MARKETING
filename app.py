@@ -6762,25 +6762,6 @@ def _build_plain_text_report(bundle: dict) -> str:
 
     return "\n".join(lines)
 
-
-@app.get("/export/download/txt")
-def export_download_txt():
-    if not has_accepted_terms():
-        return redirect(url_for("entry_point"))
-    user = get_active_session_user()
-    if not user:
-        return redirect(url_for("auth_hub"))
-
-    bundle = _collect_user_workspace_bundle(user)
-    report_txt = _build_plain_text_report(bundle)
-    filename = f"cpre_reporte_{user['username']}.txt"
-    return Response(
-        report_txt,
-        mimetype="text/plain; charset=utf-8",
-        headers={"Content-Disposition": f"attachment; filename={filename}"},
-    )
-
-
 @app.post("/export/snapshot/create")
 def export_create_snapshot():
     if not has_accepted_terms():
