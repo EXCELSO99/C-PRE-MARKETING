@@ -6760,7 +6760,7 @@ def _build_plain_text_report(bundle: dict) -> str:
             f"- [{g.get('spun_at_short', '--:--')}] {g.get('label', '')}: {g.get('title', '')}"
         )
 
-    return "\n".join(li
+    return "\n".join(lines)
 
 
 @app.get("/export/download/json")
