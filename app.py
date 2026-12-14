@@ -6762,36 +6762,6 @@ def _build_plain_text_report(bundle: dict) -> str:
 
     return "\n".join(lines)
 
-@app.post("/export/snapshot/create")
-def export_create_snapshot():
-    if not has_accepted_terms():
-        return redirect(url_for("entry_point"))
-    user = get_active_session_user()
-    if not user:
-        return redirect(url_for("auth_hub"))
-
-    label = (request.form.get("snapshot_label") or "").strip()
-    if len(label) < 3:
-        return redirect(url_for("export_hub", msg="Escribe una etiqueta clara para identificar el respaldo.", err=1))
-
-    bundle = _collect_user_workspace_bundle(user)
-    data = bundle["data"]
-    now_dt = datetime.now(timezone.utc)
-    snap_entry = {
-        "id": f"snap-{int(now_dt.timestamp() * 1000)}",
-        "label": label[:80],
-        "created_short": now_dt.strftime("%d/%m %H:%M"),
-        "counts_line": (
-            f"{len(data['campaigns'])} campaña(s), "
-            f"{len(data['studio_drafts'])} borrador(es), "
-            f"{len(data['editorial_calendar'])} pieza(s) agendada(s)."
-        ),
-        "bundle": bundle,
-    }
-    user_snaps = APP_STATE.setdefault("workspace_snapshots", {}).setdefault(user["username"], [])
-    user_snaps.insert(0, snap_entry)
-    APP_STATE["workspace_snapshots"][user["username"]] = user_snaps[:12]
-
     return redirect(url_for("export_hub", msg="Punto de restauración guardado correctamente."))
 
 
