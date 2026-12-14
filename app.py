@@ -6763,24 +6763,6 @@ def _build_plain_text_report(bundle: dict) -> str:
     return "\n".join(lines)
 
 
-@app.get("/export/download/json")
-def export_download_json():
-    if not has_accepted_terms():
-        return redirect(url_for("entry_point"))
-    user = get_active_session_user()
-    if not user:
-        return redirect(url_for("auth_hub"))
-
-    bundle = _collect_user_workspace_bundle(user)
-    raw = json.dumps(bundle, ensure_ascii=False, indent=2)
-    filename = f"cpre_backup_{user['username']}.json"
-    return Response(
-        raw,
-        mimetype="application/json; charset=utf-8",
-        headers={"Content-Disposition": f"attachment; filename={filename}"},
-    )
-
-
 @app.get("/export/download/txt")
 def export_download_txt():
     if not has_accepted_terms():
