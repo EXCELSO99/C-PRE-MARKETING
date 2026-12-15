@@ -10929,6 +10929,1036 @@ def master_launch_run_audit():
             msg=f"Auditoría completada: {payload['active_stages_count']}/20 rutas activas y {payload['readiness_pct']}% de preparación.",
         )
     )
+# ==============================================================================
+# ETAPA 1 (STAGE 17) — WELCOME OBSIDIANA FLOTANTE, DESMENUZADO Y PREVIA DE VALOR
+# ==============================================================================
+import re as _s17_re
+from flask import jsonify as _s17_jsonify, request as _s17_request
+
+# Si tienes una ruta exacta para tu foto de welcome (ej. "/static/welcome.jpg"),
+# colócala aquí. Si queda vacío, se renderiza el arte visual de estudio C-PRE.
+STAGE17_WELCOME_IMAGE_URL = ""
+STAGE17_ENABLED = True
+
+STAGE17_CSS = r"""
+<style id="cpre-stage17-styles">
+  :root {
+    --s17-obsidian: #06070a;
+    --s17-surface: #0d1016;
+    --s17-surface-elevated: #141923;
+    --s17-border: rgba(255, 255, 255, 0.11);
+    --s17-border-strong: rgba(255, 255, 255, 0.22);
+    --s17-text-primary: #f5f7fa;
+    --s17-text-secondary: #9aa4b2;
+    --s17-text-muted: #687385;
+    --s17-accent: #ffffff;
+    --s17-accent-ink: #090b10;
+    --s17-brand-blue: #2563eb;
+    --s17-brand-crimson: #e11d48;
+    --s17-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    --s17-ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  body.cpre-s17-locked {
+    overflow: hidden !important;
+    touch-action: none;
+  }
+
+  #cpre-s17-overlay {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    z-index: 99999;
+    background: radial-gradient(circle at 50% 18%, #151a24 0%, #07090d 55%, #030406 100%);
+    color: var(--s17-text-primary);
+    font-family: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    opacity: 1;
+    transition: opacity 0.55s var(--s17-ease-out), visibility 0.55s ease;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  #cpre-s17-overlay.cpre-s17-hidden {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  #cpre-s17-overlay::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+    background-size: 36px 36px;
+    mask-image: radial-gradient(circle at 50% 45%, black 35%, transparent 85%);
+    -webkit-mask-image: radial-gradient(circle at 50% 45%, black 35%, transparent 85%);
+    pointer-events: none;
+  }
+
+  /* FASE 1: WELCOME NEGRO FLOTANTE A PANTALLA COMPLETA */
+  #cpre-s17-welcome-stage {
+    position: relative;
+    z-index: 3;
+    width: 100%;
+    height: 100%;
+    max-width: 520px;
+    padding: 20px 18px 26px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    box-sizing: border-box;
+    transition: opacity 0.25s ease, transform 0.35s var(--s17-ease-out);
+  }
+
+  #cpre-s17-welcome-stage.cpre-s17-crumbling {
+    opacity: 0;
+    transform: scale(0.97);
+    pointer-events: none;
+  }
+
+  .cpre-s17-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 2px;
+  }
+
+  .cpre-s17-wordmark {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--s17-text-primary);
+  }
+
+  .cpre-s17-wordmark-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #ffffff;
+    box-shadow: 0 0 12px rgba(255, 255, 255, 0.75);
+  }
+
+  .cpre-s17-edition-tag {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: var(--s17-text-secondary);
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--s17-border);
+    padding: 5px 10px;
+    border-radius: 999px;
+  }
+
+  .cpre-s17-hero-card {
+    position: relative;
+    width: 100%;
+    background: linear-gradient(165deg, rgba(22, 27, 37, 0.92) 0%, rgba(10, 12, 18, 0.98) 100%);
+    border: 1px solid var(--s17-border-strong);
+    border-radius: 26px;
+    padding: 14px 14px 22px;
+    box-sizing: border-box;
+    box-shadow:
+      0 32px 70px rgba(0, 0, 0, 0.85),
+      0 12px 28px rgba(0, 0, 0, 0.65),
+      inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    animation: cpreS17Float 5.2s ease-in-out infinite;
+    transform-style: preserve-3d;
+  }
+
+  @keyframes cpreS17Float {
+    0%, 100% {
+      transform: translateY(0px);
+    }
+    50% {
+      transform: translateY(-9px);
+    }
+  }
+
+  .cpre-s17-media-shell {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    border-radius: 18px;
+    overflow: hidden;
+    background: #050608;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+  }
+
+  #cpre-s17-hero-img,
+  #cpre-s17-hero-canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+  }
+
+  .cpre-s17-media-badge {
+    position: absolute;
+    left: 12px;
+    bottom: 12px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    background: rgba(6, 8, 12, 0.78);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    color: #e5eaf2;
+  }
+
+  .cpre-s17-hero-copy {
+    padding: 18px 6px 4px;
+    text-align: left;
+  }
+
+  .cpre-s17-kicker {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #93c5fd;
+    margin-bottom: 8px;
+  }
+
+  .cpre-s17-title {
+    margin: 0 0 8px;
+    font-size: 27px;
+    line-height: 1.14;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    color: #ffffff;
+  }
+
+  .cpre-s17-subtitle {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.52;
+    color: var(--s17-text-secondary);
+  }
+
+  .cpre-s17-welcome-footer {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .cpre-s17-primary-btn {
+    width: 100%;
+    border: none;
+    border-radius: 16px;
+    padding: 15px 20px;
+    background: #ffffff;
+    color: #07090d;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    box-shadow: 0 14px 30px rgba(255, 255, 255, 0.14);
+    transition: transform 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+  }
+
+  .cpre-s17-primary-btn:active {
+    transform: scale(0.98);
+  }
+
+  .cpre-s17-hint {
+    text-align: center;
+    font-size: 11.5px;
+    color: var(--s17-text-muted);
+    letter-spacing: 0.02em;
+  }
+
+  /* MATRIZ DE DESMENUZADO (60 BLOQUES) */
+  #cpre-s17-shatter-grid {
+    position: absolute;
+    inset: 0;
+    z-index: 6;
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    grid-template-rows: repeat(10, 1fr);
+    pointer-events: none;
+    visibility: hidden;
+  }
+
+  #cpre-s17-shatter-grid.cpre-s17-active {
+    visibility: visible;
+  }
+
+  .cpre-s17-tile {
+    background: linear-gradient(145deg, #10141d 0%, #050609 100%);
+    border: 0.5px solid rgba(255, 255, 255, 0.04);
+    opacity: 1;
+    will-change: transform, opacity;
+  }
+
+  .cpre-s17-tile.cpre-s17-crumble {
+    animation: cpreS17TileCrumble 0.88s var(--s17-ease-out) forwards;
+  }
+
+  @keyframes cpreS17TileCrumble {
+    0% {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+    }
+    35% {
+      opacity: 0.92;
+      transform: translate3d(var(--tx-mid), var(--ty-mid), 0) rotate(var(--rot-mid)) scale(0.92);
+    }
+    100% {
+      opacity: 0;
+      transform: translate3d(var(--tx-end), var(--ty-end), 0) rotate(var(--rot-end)) scale(0.35);
+    }
+  }
+
+  /* FASE 2: PREVIA OBLIGATORIA DE 3 SLIDES (PROPÓSITO, DIFERENCIA, IMPULSO PROPIO) */
+  #cpre-s17-showcase {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    width: 100%;
+    height: 100%;
+    max-width: 520px;
+    margin: 0 auto;
+    padding: 20px 18px 26px;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(14px);
+    transition: opacity 0.45s var(--s17-ease-out), transform 0.45s var(--s17-ease-out), visibility 0.45s ease;
+  }
+
+  #cpre-s17-showcase.cpre-s17-visible {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+  }
+
+  .cpre-s17-progress-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    padding-top: 4px;
+  }
+
+  .cpre-s17-step-bar {
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.14);
+    overflow: hidden;
+  }
+
+  .cpre-s17-step-bar > span {
+    display: block;
+    height: 100%;
+    width: 0%;
+    background: #ffffff;
+    border-radius: 999px;
+    transition: width 0.35s var(--s17-ease-out);
+  }
+
+  .cpre-s17-step-bar.is-done > span,
+  .cpre-s17-step-bar.is-active > span {
+    width: 100%;
+  }
+
+  .cpre-s17-slide-viewport {
+    position: relative;
+    flex: 1;
+    display: flex;
+    align-items: center;
+    margin: 14px 0;
+    overflow: hidden;
+  }
+
+  .cpre-s17-slide-card {
+    display: none;
+    width: 100%;
+    background: linear-gradient(170deg, #131822 0%, #0b0e14 100%);
+    border: 1px solid var(--s17-border-strong);
+    border-radius: 26px;
+    padding: 16px 16px 22px;
+    box-sizing: border-box;
+    box-shadow: 0 26px 60px rgba(0, 0, 0, 0.72);
+    animation: cpreS17SlideIn 0.38s var(--s17-ease-spring);
+  }
+
+  .cpre-s17-slide-card.is-active {
+    display: block;
+  }
+
+  @keyframes cpreS17SlideIn {
+    from {
+      opacity: 0;
+      transform: translateX(18px) scale(0.985);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0) scale(1);
+    }
+  }
+
+  .cpre-s17-slide-visual {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border-radius: 18px;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    background: #07090e;
+    margin-bottom: 16px;
+  }
+
+  .cpre-s17-slide-visual svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .cpre-s17-slide-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #e2e8f0;
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    padding: 5px 10px;
+    border-radius: 999px;
+    margin-bottom: 10px;
+  }
+
+  .cpre-s17-slide-heading {
+    margin: 0 0 8px;
+    font-size: 22px;
+    line-height: 1.2;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: #ffffff;
+  }
+
+  .cpre-s17-slide-body {
+    margin: 0 0 14px;
+    font-size: 14px;
+    line-height: 1.56;
+    color: #b4becb;
+  }
+
+  .cpre-s17-slide-points {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .cpre-s17-point {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #e2e8f0;
+  }
+
+  .cpre-s17-point-mark {
+    width: 18px;
+    height: 18px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.1);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    color: #ffffff;
+    flex-shrink: 0;
+  }
+
+  .cpre-s17-nav-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .cpre-s17-ghost-btn {
+    border: 1px solid var(--s17-border-strong);
+    background: rgba(255, 255, 255, 0.05);
+    color: #e2e8f0;
+    border-radius: 16px;
+    padding: 15px 16px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.18s ease, opacity 0.18s ease;
+  }
+
+  .cpre-s17-ghost-btn:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+
+  /* PÍLDORA DISCRETA EN INICIO PARA VOLVER A ABRIR LA EXPERIENCIA */
+  #cpre-s17-replay-pill {
+    position: fixed;
+    right: 14px;
+    bottom: 74px;
+    z-index: 900;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: #0d1016;
+    color: #ffffff;
+    border-radius: 999px;
+    padding: 8px 14px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    box-shadow: 0 10px 24px rgba(10, 14, 24, 0.28);
+    cursor: pointer;
+  }
+
+  #cpre-s17-replay-pill .s17-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #38bdf8;
+  }
+</style>
+"""
+
+STAGE17_HTML_AND_JS = r"""
+<div id="cpre-s17-overlay" role="dialog" aria-modal="true" aria-label="Bienvenida C-PRE">
+  <div id="cpre-s17-shatter-grid" aria-hidden="true"></div>
+
+  <!-- PANTALLA 1: WELCOME NEGRO FLOTANTE -->
+  <section id="cpre-s17-welcome-stage">
+    <div class="cpre-s17-topbar">
+      <span class="cpre-s17-wordmark"><span class="cpre-s17-wordmark-dot"></span>C-PRE STUDIO</span>
+      <span class="cpre-s17-edition-tag">STANDARD 2026</span>
+    </div>
+
+    <div class="cpre-s17-hero-card">
+      <div class="cpre-s17-media-shell">
+        <img id="cpre-s17-hero-img" alt="C-PRE Welcome" style="display:none;" />
+        <canvas id="cpre-s17-hero-canvas" width="960" height="600"></canvas>
+        <span class="cpre-s17-media-badge">WELCOME · SISTEMA ACTIVO</span>
+      </div>
+      <div class="cpre-s17-hero-copy">
+        <span class="cpre-s17-kicker">Plataforma de Crecimiento Comercial</span>
+        <h1 class="cpre-s17-title">Bienvenido a C-PRE</h1>
+        <p class="cpre-s17-subtitle">
+          Arquitectura creativa, dirección visual y estrategia lista para construir presencia de nivel internacional.
+        </p>
+      </div>
+    </div>
+
+    <div class="cpre-s17-welcome-footer">
+      <button type="button" id="cpre-s17-enter-btn" class="cpre-s17-primary-btn">
+        <span>Explorar plataforma</span>
+        <span aria-hidden="true">→</span>
+      </button>
+      <div class="cpre-s17-hint">Toca para desplegar la vista previa del sistema</div>
+    </div>
+  </section>
+
+  <!-- PANTALLA 2: PREVIA OBLIGATORIA DE 3 PILARES -->
+  <section id="cpre-s17-showcase" aria-label="Vista previa de funciones">
+    <div>
+      <div class="cpre-s17-topbar" style="margin-bottom:10px;">
+        <span class="cpre-s17-wordmark"><span class="cpre-s17-wordmark-dot"></span>VISIÓN DEL SISTEMA</span>
+        <span id="cpre-s17-step-counter" class="cpre-s17-edition-tag">01 / 03</span>
+      </div>
+      <div class="cpre-s17-progress-row">
+        <div class="cpre-s17-step-bar is-active" data-step-bar="0"><span></span></div>
+        <div class="cpre-s17-step-bar" data-step-bar="1"><span></span></div>
+        <div class="cpre-s17-step-bar" data-step-bar="2"><span></span></div>
+      </div>
+    </div>
+
+    <div class="cpre-s17-slide-viewport" id="cpre-s17-swipe-area">
+      <!-- SLIDE 1: PARA QUÉ SIRVE -->
+      <article class="cpre-s17-slide-card is-active" data-slide-index="0">
+        <div class="cpre-s17-slide-visual">
+          <svg viewBox="0 0 640 360" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="s17g1" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#172554"/>
+                <stop offset="100%" stop-color="#090d16"/>
+              </linearGradient>
+            </defs>
+            <rect width="640" height="360" fill="url(#s17g1)"/>
+            <rect x="44" y="42" width="552" height="276" rx="20" fill="#0d1320" stroke="rgba(255,255,255,0.14)"/>
+            <rect x="72" y="72" width="210" height="12" rx="6" fill="#3b82f6"/>
+            <rect x="72" y="98" width="320" height="22" rx="8" fill="#ffffff"/>
+            <rect x="72" y="132" width="260" height="12" rx="6" fill="rgba(255,255,255,0.28)"/>
+            <rect x="72" y="176" width="154" height="110" rx="14" fill="#151e30" stroke="rgba(255,255,255,0.12)"/>
+            <rect x="242" y="176" width="154" height="110" rx="14" fill="#151e30" stroke="rgba(255,255,255,0.12)"/>
+            <rect x="412" y="176" width="154" height="110" rx="14" fill="#1d4ed8"/>
+            <circle cx="102" cy="208" r="12" fill="#38bdf8"/>
+            <circle cx="272" cy="208" r="12" fill="#f43f5e"/>
+            <circle cx="442" cy="208" r="12" fill="#ffffff"/>
+          </svg>
+        </div>
+        <span class="cpre-s17-slide-pill">01 · PARA QUÉ SIRVE</span>
+        <h2 class="cpre-s17-slide-heading">Un centro de mando para crear, ordenar y lanzar</h2>
+        <p class="cpre-s17-slide-body">
+          C-PRE reúne en un mismo entorno la dirección visual de tus piezas, ideas de retención y guía estratégica para que cada publicación tenga intención comercial real.
+        </p>
+        <div class="cpre-s17-slide-points">
+          <div class="cpre-s17-point"><span class="cpre-s17-point-mark">✓</span><span>Estudio visual para piezas listas con contraste limpio</span></div>
+          <div class="cpre-s17-point"><span class="cpre-s17-point-mark">✓</span><span>Estructura de ganchos y planes sin improvisar</span></div>
+        </div>
+      </article>
+
+      <!-- SLIDE 2: CUÁL ES LA DIFERENCIA -->
+      <article class="cpre-s17-slide-card" data-slide-index="1">
+        <div class="cpre-s17-slide-visual">
+          <svg viewBox="0 0 640 360" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="s17g2" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#1e1b4b"/>
+                <stop offset="100%" stop-color="#090b10"/>
+              </linearGradient>
+            </defs>
+            <rect width="640" height="360" fill="url(#s17g2)"/>
+            <g stroke="rgba(255,255,255,0.08)" stroke-width="1">
+              <line x1="160" y1="0" x2="160" y2="360"/>
+              <line x1="320" y1="0" x2="320" y2="360"/>
+              <line x1="480" y1="0" x2="480" y2="360"/>
+              <line x1="0" y1="120" x2="640" y2="120"/>
+              <line x1="0" y1="240" x2="640" y2="240"/>
+            </g>
+            <rect x="96" y="64" width="448" height="232" rx="22" fill="#0f141f" stroke="rgba(255,255,255,0.2)"/>
+            <rect x="128" y="96" width="180" height="168" rx="16" fill="#ffffff"/>
+            <rect x="148" y="120" width="96" height="12" rx="6" fill="#090d16"/>
+            <rect x="148" y="144" width="136" height="10" rx="5" fill="#64748b"/>
+            <rect x="148" y="216" width="110" height="28" rx="8" fill="#0f172a"/>
+            <rect x="332" y="96" width="180" height="76" rx="14" fill="#182032" stroke="rgba(255,255,255,0.12)"/>
+            <rect x="332" y="188" width="180" height="76" rx="14" fill="#182032" stroke="rgba(255,255,255,0.12)"/>
+          </svg>
+        </div>
+        <span class="cpre-s17-slide-pill">02 · CUÁL ES LA DIFERENCIA</span>
+        <h2 class="cpre-s17-slide-heading">Criterio de producto real, no relleno genérico</h2>
+        <p class="cpre-s17-slide-body">
+          En lugar de entregarte pantallas recargadas que parecen hechas en serie, cada bloque prioriza claridad, jerarquía visual y velocidad de ejecución.
+        </p>
+        <div class="cpre-s17-slide-points">
+          <div class="cpre-s17-point"><span class="cpre-s17-point-mark">✓</span><span>Diseño modular pensado para marcas y creadores serios</span></div>
+          <div class="cpre-s17-point"><span class="cpre-s17-point-mark">✓</span><span>Flujo directo desde la idea hasta el borrador guardado</span></div>
+        </div>
+      </article>
+
+      <!-- SLIDE 3: APOYO Y CRECIMIENTO PROPIO -->
+      <article class="cpre-s17-slide-card" data-slide-index="2">
+        <div class="cpre-s17-slide-visual">
+          <svg viewBox="0 0 640 360" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="s17g3" x1="0" y1="1" x2="1" y2="0">
+                <stop offset="0%" stop-color="#06080d"/>
+                <stop offset="100%" stop-color="#172033"/>
+              </linearGradient>
+            </defs>
+            <rect width="640" height="360" fill="url(#s17g3)"/>
+            <rect x="130" y="210" width="76" height="96" rx="14" fill="rgba(255,255,255,0.14)"/>
+            <rect x="232" y="168" width="76" height="138" rx="14" fill="rgba(255,255,255,0.28)"/>
+            <rect x="334" y="120" width="76" height="186" rx="14" fill="rgba(255,255,255,0.52)"/>
+            <rect x="436" y="64" width="76" height="242" rx="14" fill="#ffffff"/>
+            <path d="M150 185 L268 142 L372 96 L474 44" stroke="#38bdf8" stroke-width="5" fill="none" stroke-linecap="round"/>
+            <circle cx="474" cy="44" r="9" fill="#38bdf8"/>
+          </svg>
+        </div>
+        <span class="cpre-s17-slide-pill">03 · IMPULSO PROPIO</span>
+        <h2 class="cpre-s17-slide-heading">Apoya esta aplicación por ti mismo</h2>
+        <p class="cpre-s17-slide-body">
+          Apoya esta aplicación: no lo hagas por compromiso ni por nadie más. Hazlo por ti mismo, para construir disciplina, elevar tu nivel y avanzar con herramientas propias.
+        </p>
+        <div class="cpre-s17-slide-points">
+          <div class="cpre-s17-point"><span class="cpre-s17-point-mark">✓</span><span>Tu progreso y tus piezas quedan guardadas en tu espacio</span></div>
+          <div class="cpre-s17-point"><span class="cpre-s17-point-mark">✓</span><span>Evolución continua etapa por etapa</span></div>
+        </div>
+      </article>
+    </div>
+
+    <div class="cpre-s17-nav-row">
+      <button type="button" id="cpre-s17-prev-btn" class="cpre-s17-ghost-btn" disabled>Anterior</button>
+      <button type="button" id="cpre-s17-next-btn" class="cpre-s17-primary-btn" style="flex:1;">
+        <span id="cpre-s17-next-label">Siguiente</span>
+        <span aria-hidden="true">→</span>
+      </button>
+    </div>
+  </section>
+</div>
+
+<script id="cpre-stage17-runtime">
+(function () {
+  if (window.__cpreStage17Booted) return;
+  window.__cpreStage17Booted = true;
+
+  var CUSTOM_WELCOME_IMG = __STAGE17_IMG_JSON__;
+  var SESSION_KEY = "cpre_s17_completed_v1";
+  var currentSlide = 0;
+  var totalSlides = 3;
+  var isTransitioning = false;
+
+  // Neutraliza el modal anterior genérico si existe para evitar choques visuales
+  window.cpreOpenWelcomeModal = function () {
+    if (window.cpreLaunchStage17Experience) {
+      window.cpreLaunchStage17Experience(true);
+    }
+  };
+
+  function drawStudioWelcomeCanvas() {
+    var canvas = document.getElementById("cpre-s17-hero-canvas");
+    var imgEl = document.getElementById("cpre-s17-hero-img");
+    if (!canvas) return;
+
+    if (CUSTOM_WELCOME_IMG && imgEl) {
+      imgEl.src = CUSTOM_WELCOME_IMG;
+      imgEl.style.display = "block";
+      canvas.style.display = "none";
+      return;
+    }
+
+    var ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    var w = canvas.width;
+    var h = canvas.height;
+
+    var bg = ctx.createLinearGradient(0, 0, w, h);
+    bg.addColorStop(0, "#05070c");
+    bg.addColorStop(0.55, "#0d1322");
+    bg.addColorStop(1, "#050609");
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
+
+    // Resplandor arquitectónico controlado
+    var glow = ctx.createRadialGradient(w * 0.5, h * 0.42, 20, w * 0.5, h * 0.42, 340);
+    glow.addColorStop(0, "rgba(59, 130, 246, 0.28)");
+    glow.addColorStop(0.6, "rgba(15, 23, 42, 0.08)");
+    glow.addColorStop(1, "rgba(0, 0, 0, 0)");
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, w, h);
+
+    // Cuadrícula técnica sutil
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.06)";
+    ctx.lineWidth = 1;
+    for (var x = 60; x < w; x += 60) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, h);
+      ctx.stroke();
+    }
+    for (var y = 60; y < h; y += 60) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(w, y);
+      ctx.stroke();
+    }
+
+    // Tarjetas flotantes de estudio en perspectiva limpia
+    ctx.fillStyle = "rgba(255, 255, 255, 0.05)";
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.16)";
+    ctx.lineWidth = 1.5;
+    roundRect(ctx, 130, 125, 230, 310, 24, true, true);
+    roundRect(ctx, 600, 145, 230, 290, 24, true, true);
+
+    // Monolito central C-PRE
+    var coreGrad = ctx.createLinearGradient(310, 80, 650, 490);
+    coreGrad.addColorStop(0, "#182236");
+    coreGrad.addColorStop(1, "#090d16");
+    ctx.fillStyle = coreGrad;
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.32)";
+    ctx.lineWidth = 2;
+    roundRect(ctx, 305, 88, 350, 390, 30, true, true);
+
+    // Emblema tipográfico central
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "800 58px 'Plus Jakarta Sans', 'Inter', sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("C-PRE", w * 0.5, 268);
+
+    ctx.fillStyle = "#93c5fd";
+    ctx.font = "700 17px 'Plus Jakarta Sans', 'Inter', sans-serif";
+    ctx.fillText("MARKETING & CREATIVE OS", w * 0.5, 306);
+
+    // Barra inferior de métricas simuladas
+    ctx.fillStyle = "rgba(255, 255, 255, 0.12)";
+    roundRect(ctx, 355, 352, 250, 12, 6, true, false);
+    ctx.fillStyle = "#38bdf8";
+    roundRect(ctx, 355, 352, 178, 12, 6, true, false);
+  }
+
+  function roundRect(ctx, x, y, width, height, radius, fill, stroke) {
+    ctx.beginPath();
+    ctx.moveTo(x + radius, y);
+    ctx.lineTo(x + width - radius, y);
+    ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+    ctx.lineTo(x + width, y + height - radius);
+    ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+    ctx.lineTo(x + radius, y + height);
+    ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+    ctx.lineTo(x, y + radius);
+    ctx.quadraticCurveTo(x, y, x + radius, y);
+    ctx.closePath();
+    if (fill) ctx.fill();
+    if (stroke) ctx.stroke();
+  }
+
+  function buildShatterGrid() {
+    var grid = document.getElementById("cpre-s17-shatter-grid");
+    if (!grid) return;
+    grid.innerHTML = "";
+    var cols = 6;
+    var rows = 10;
+    for (var r = 0; r < rows; r++) {
+      for (var c = 0; c < cols; c++) {
+        var tile = document.createElement("div");
+        tile.className = "cpre-s17-tile";
+        var distFromCenter = Math.hypot(c - (cols - 1) / 2, r - (rows - 1) / 2);
+        var delay = (distFromCenter * 0.032) + (Math.random() * 0.08);
+        var dirX = (c - (cols - 1) / 2) * (16 + Math.random() * 18);
+        var dirY = 45 + r * 14 + Math.random() * 40;
+        var rot = (Math.random() - 0.5) * 48;
+
+        tile.style.animationDelay = delay.toFixed(3) + "s";
+        tile.style.setProperty("--tx-mid", (dirX * 0.35).toFixed(1) + "px");
+        tile.style.setProperty("--ty-mid", (dirY * 0.25).toFixed(1) + "px");
+        tile.style.setProperty("--rot-mid", (rot * 0.35).toFixed(1) + "deg");
+        tile.style.setProperty("--tx-end", dirX.toFixed(1) + "px");
+        tile.style.setProperty("--ty-end", dirY.toFixed(1) + "px");
+        tile.style.setProperty("--rot-end", rot.toFixed(1) + "deg");
+        grid.appendChild(tile);
+      }
+    }
+  }
+
+  function triggerWelcomeCrumble() {
+    if (isTransitioning) return;
+    isTransitioning = true;
+
+    var welcomeStage = document.getElementById("cpre-s17-welcome-stage");
+    var grid = document.getElementById("cpre-s17-shatter-grid");
+    var showcase = document.getElementById("cpre-s17-showcase");
+
+    buildShatterGrid();
+    if (grid) {
+      grid.classList.add("cpre-s17-active");
+      var tiles = grid.querySelectorAll(".cpre-s17-tile");
+      for (var i = 0; i < tiles.length; i++) {
+        tiles[i].classList.add("cpre-s17-crumble");
+      }
+    }
+
+    if (welcomeStage) {
+      welcomeStage.classList.add("cpre-s17-crumbling");
+    }
+
+    setTimeout(function () {
+      if (welcomeStage) welcomeStage.style.display = "none";
+      setSlide(0);
+      if (showcase) showcase.classList.add("cpre-s17-visible");
+    }, 340);
+
+    setTimeout(function () {
+      if (grid) grid.classList.remove("cpre-s17-active");
+      isTransitioning = false;
+    }, 1050);
+  }
+
+  function setSlide(index) {
+    currentSlide = Math.max(0, Math.min(totalSlides - 1, index));
+    var cards = document.querySelectorAll(".cpre-s17-slide-card");
+    var bars = document.querySelectorAll("[data-step-bar]");
+    var counter = document.getElementById("cpre-s17-step-counter");
+    var prevBtn = document.getElementById("cpre-s17-prev-btn");
+    var nextLabel = document.getElementById("cpre-s17-next-label");
+
+    for (var i = 0; i < cards.length; i++) {
+      cards[i].classList.toggle("is-active", i === currentSlide);
+    }
+    for (var j = 0; j < bars.length; j++) {
+      bars[j].classList.toggle("is-done", j < currentSlide);
+      bars[j].classList.toggle("is-active", j === currentSlide);
+    }
+    if (counter) {
+      counter.textContent = "0" + (currentSlide + 1) + " / 0" + totalSlides;
+    }
+    if (prevBtn) {
+      prevBtn.disabled = currentSlide === 0;
+    }
+    if (nextLabel) {
+      nextLabel.textContent = currentSlide === totalSlides - 1 ? "Entrar al espacio" : "Siguiente";
+    }
+  }
+
+  function finishExperience() {
+    var overlay = document.getElementById("cpre-s17-overlay");
+    if (overlay) overlay.classList.add("cpre-s17-hidden");
+    document.body.classList.remove("cpre-s17-locked");
+    try {
+      sessionStorage.setItem(SESSION_KEY, "1");
+    } catch (e) {}
+    ensureReplayPill();
+  }
+
+  window.cpreLaunchStage17Experience = function (forceRestart) {
+    var overlay = document.getElementById("cpre-s17-overlay");
+    var welcomeStage = document.getElementById("cpre-s17-welcome-stage");
+    var showcase = document.getElementById("cpre-s17-showcase");
+    if (!overlay) return;
+
+    if (forceRestart) {
+      if (welcomeStage) {
+        welcomeStage.style.display = "flex";
+        welcomeStage.classList.remove("cpre-s17-crumbling");
+      }
+      if (showcase) showcase.classList.remove("cpre-s17-visible");
+      setSlide(0);
+    }
+
+    drawStudioWelcomeCanvas();
+    overlay.classList.remove("cpre-s17-hidden");
+    document.body.classList.add("cpre-s17-locked");
+  };
+
+  function ensureReplayPill() {
+    var isHome = window.location.pathname === "/" || window.location.pathname === "/inicio";
+    if (!isHome) return;
+    if (document.getElementById("cpre-s17-replay-pill")) return;
+
+    var pill = document.createElement("button");
+    pill.id = "cpre-s17-replay-pill";
+    pill.type = "button";
+    pill.innerHTML = '<span class="s17-dot"></span><span>Welcome C-PRE</span>';
+    pill.addEventListener("click", function () {
+      window.cpreLaunchStage17Experience(true);
+    });
+    document.body.appendChild(pill);
+  }
+
+  function initStage17() {
+    var enterBtn = document.getElementById("cpre-s17-enter-btn");
+    var prevBtn = document.getElementById("cpre-s17-prev-btn");
+    var nextBtn = document.getElementById("cpre-s17-next-btn");
+    var swipeArea = document.getElementById("cpre-s17-swipe-area");
+
+    if (enterBtn) enterBtn.addEventListener("click", triggerWelcomeCrumble);
+    if (prevBtn) {
+      prevBtn.addEventListener("click", function () {
+        if (currentSlide > 0) setSlide(currentSlide - 1);
+      });
+    }
+    if (nextBtn) {
+      nextBtn.addEventListener("click", function () {
+        if (currentSlide < totalSlides - 1) {
+          setSlide(currentSlide + 1);
+        } else {
+          finishExperience();
+        }
+      });
+    }
+
+    // Soporte táctil para deslizar las tarjetas con el pulgar
+    var touchStartX = 0;
+    if (swipeArea) {
+      swipeArea.addEventListener("touchstart", function (e) {
+        if (e.touches && e.touches[0]) touchStartX = e.touches[0].clientX;
+      }, { passive: true });
+
+      swipeArea.addEventListener("touchend", function (e) {
+        if (!e.changedTouches || !e.changedTouches[0]) return;
+        var deltaX = e.changedTouches[0].clientX - touchStartX;
+        if (deltaX < -42 && currentSlide < totalSlides - 1) {
+          setSlide(currentSlide + 1);
+        } else if (deltaX > 42 && currentSlide > 0) {
+          setSlide(currentSlide - 1);
+        }
+      }, { passive: true });
+    }
+
+    var alreadyCompleted = false;
+    try {
+      alreadyCompleted = sessionStorage.getItem(SESSION_KEY) === "1";
+    } catch (e) {}
+
+    var isHomeRoute = window.location.pathname === "/" || window.location.pathname === "/inicio";
+    if (isHomeRoute && !alreadyCompleted) {
+      window.cpreLaunchStage17Experience(true);
+    } else {
+      var overlay = document.getElementById("cpre-s17-overlay");
+      if (overlay) overlay.classList.add("cpre-s17-hidden");
+      ensureReplayPill();
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initStage17);
+  } else {
+    initStage17();
+  }
+})();
+</script>
+"""
+
+
+def _stage17_render_bundle() -> str:
+    import json as _s17_json
+    img_json = _s17_json.dumps(STAGE17_WELCOME_IMAGE_URL or "")
+    return STAGE17_CSS + "\n" + STAGE17_HTML_AND_JS.replace("__STAGE17_IMG_JSON__", img_json)
+
+
+@app.route("/api/stage17/status", methods=["GET"])
+def _stage17_status_endpoint():
+    return _s17_jsonify({
+        "ok": True,
+        "stage": 17,
+        "feature": "obsidian_floating_welcome_shatter_preview",
+        "enabled": STAGE17_ENABLED,
+    })
+
+
+@app.after_request
+def _stage17_inject_welcome_experience(response):
+    if not STAGE17_ENABLED:
+        return response
+    try:
+        if (
+            response.status_code == 200
+            and not response.direct_passthrough
+            and "text/html" in (response.content_type or "")
+            and not _s17_request.path.startswith("/api/")
+        ):
+            html = response.get_data(as_text=True)
+            if "cpre-stage17-styles" not in html and "</body>" in html:
+                bundle = _stage17_render_bundle()
+                html = _s17_re.sub(r"</body>", lambda _: bundle + "\n</body>", html, count=1, flags=_s17_re.IGNORECASE)
+                response.set_data(html)
+    except Exception:
+        pass
+    return response
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
