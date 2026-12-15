@@ -12806,6 +12806,201 @@ def _cpre_stability_patch_after_request(response):
     except Exception:
         pass
     return response
+# ==============================================================================
+# ORDEN DE FLUJO: 1) ACCESO -> 2) BIENVENIDO -> 3) INICIO (SIN PARPADEO)
+# ==============================================================================
+import re as _s20_re
+from flask import request as _s20_req
+
+_FLOW_ORDER_JS = r"""
+<script id="cpre-flow-order-v1">
+(function () {
+  if (window.__cpreFlowOrderInstalled) return;
+  window.__cpreFlowOrderInstalled = true;
+
+  var SEEN_WELCOME_KEY = "cpre_flow_welcome_seen_v1";
+  var LAST_USER_KEY = "cpre_flow_last_user_v1";
+  var transitioningToHome = false;
+
+  function getCurrentUserLabel() {
+    var txt = (document.body && document.body.innerText) || "";
+    var match = txt.match(/Sesi[oó]n iniciada como\s+([^\s\n.]+)/i) || txt.match(/Hola,\s*([^\s\n,!]+)/i);
+    return match ? match[1].trim() : "";
+  }
+
+  function isOnAccessScreen() {
+    var txt = (document.body && document.body.innerText) || "";
+    var hasAccessTitle = /ETAPA\s*2\s*·\s*ACCESO|Conecta o inicia sesi[oó]n/i.test(txt);
+    var passVisible = false;
+    var passInputs = document.querySelectorAll('input[type="password"]');
+    for (var i = 0; i < passInputs.length; i++) {
+      if (passInputs[i].offsetParent !== null) {
+        passVisible = true;
+        break;
+      }
+    }
+    return hasAccessTitle && passVisible;
+  }
+
+  function clickInicioTab() {
+    var candidates = document.querySelectorAll("button, a, [role='tab'], [role='button'], [data-target], [data-tab]");
+    for (var i = 0; i < candidates.length; i++) {
+      var el = candidates[i];
+      if (el.closest("#cpre-s17-overlay")) continue;
+      var label = (el.innerText || el.textContent || "").trim().toLowerCase();
+      var target = (el.getAttribute("data-target") || el.getAttribute("data-tab") || el.getAttribute("href") || "").toLowerCase();
+      if (label === "inicio" || target === "#inicio" || target === "inicio") {
+        try { el.click(); } catch (e) {}
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function hideWelcomeAndGoInicio() {
+    transitioningToHome = true;
+    try { sessionStorage.setItem(SEEN_WELCOME_KEY, "1"); } catch (e) {}
+
+    var overlay = document.getElementById("cpre-s17-overlay");
+    if (overlay) {
+      overlay.classList.add("cpre-s17-hidden");
+      overlay.style.display = "none";
+      overlay.style.opacity = "0";
+      overlay.style.pointerEvents = "none";
+      delete overlay.dataset.manualOpen;
+    }
+    document.body.classList.remove("cpre-s17-locked");
+
+    setTimeout(function () {
+      clickInicioTab();
+      transitioningToHome = false;
+    }, 120);
+  }
+
+  function showWelcomeCleanly() {
+    var overlay = document.getElementById("cpre-s17-overlay");
+    if (!overlay) return;
+    overlay.classList.remove("cpre-s17-hidden");
+    overlay.style.display = "";
+    overlay.style.opacity = "1";
+    overlay.style.pointerEvents = "auto";
+    document.body.classList.add("cpre-s17-locked");
+  }
+
+  function hookWelcomeActions() {
+    var overlay = document.getElementById("cpre-s17-overlay");
+    if (!overlay || overlay.dataset.flowHooked) return;
+    overlay.dataset.flowHooked = "1";
+
+    overlay.addEventListener("click", function (ev) {
+      var target = ev.target;
+      if (!target) return;
+      var btn = target.closest("button, a, [role='button']");
+      if (!btn) return;
+      var txt = (btn.innerText || btn.textContent || "").trim().toLowerCase();
+      if (/explorar|continuar|entrar|comenzar|inicio|cerrar|omitir|saltar/.test(txt) || btn.id.indexOf("close") !== -1 || btn.id.indexOf("skip") !== -1) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        hideWelcomeAndGoInicio();
+      }
+    }, true);
+  }
+
+  function enforceOrder() {
+    hookWelcomeActions();
+    if (transitioningToHome) return;
+
+    var overlay = document.getElementById("cpre-s17-overlay");
+    if (!overlay) return;
+
+    var userLabel = getCurrentUserLabel();
+    var prevUser = "";
+    try { prevUser = sessionStorage.getItem(LAST_USER_KEY) || ""; } catch (e) {}
+
+    if (userLabel && userLabel !== prevUser) {
+      try {
+        sessionStorage.setItem(LAST_USER_KEY, userLabel);
+        sessionStorage.removeItem(SEEN_WELCOME_KEY);
+      } catch (e) {}
+    }
+
+    var seenWelcome = false;
+    try { seenWelcome = sessionStorage.getItem(SEEN_WELCOME_KEY) === "1"; } catch (e) {}
+
+    // 1) Si está en la pantalla de Acceso/Login, nunca mostrar Bienvenido encima
+    if (isOnAccessScreen() && !overlay.dataset.manualOpen) {
+      overlay.classList.add("cpre-s17-hidden");
+      overlay.style.display = "none";
+      document.body.classList.remove("cpre-s17-locked");
+      return;
+    }
+
+    // 2) Si ya hay sesión iniciada y aún no se ha visto el Bienvenido en esta sesión, mostrarlo
+    if (userLabel && !seenWelcome && !overlay.dataset.manualOpen) {
+      showWelcomeCleanly();
+      return;
+    }
+
+    // 3) Si ya se vio el Bienvenido, mantenerlo oculto para que quede en Inicio
+    if (seenWelcome && !overlay.dataset.manualOpen) {
+      overlay.classList.add("cpre-s17-hidden");
+      overlay.style.display = "none";
+      document.body.classList.remove("cpre-s17-locked");
+    }
+  }
+
+  var origLaunch = window.cpreLaunchStage17Experience;
+  window.cpreLaunchStage17Experience = function (forceRestart) {
+    var overlay = document.getElementById("cpre-s17-overlay");
+    if (overlay) {
+      overlay.dataset.manualOpen = "1";
+    }
+    if (typeof origLaunch === "function") {
+      origLaunch(forceRestart);
+    }
+    showWelcomeCleanly();
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", function () {
+      enforceOrder();
+      setTimeout(enforceOrder, 300);
+      setTimeout(enforceOrder, 900);
+    });
+  } else {
+    enforceOrder();
+    setTimeout(enforceOrder, 300);
+    setTimeout(enforceOrder, 900);
+  }
+
+  setInterval(enforceOrder, 1200);
+})();
+</script>
+"""
+
+
+@app.after_request
+def _cpre_flow_order_after_request(response):
+    try:
+        if (
+            response.status_code == 200
+            and not response.direct_passthrough
+            and "text/html" in (response.content_type or "")
+            and not _s20_req.path.startswith("/api/")
+        ):
+            html = response.get_data(as_text=True)
+            if "cpre-flow-order-v1" not in html and "</body>" in html:
+                html = _s20_re.sub(
+                    r"</body>",
+                    lambda _: _FLOW_ORDER_JS + "\n</body>",
+                    html,
+                    count=1,
+                    flags=_s20_re.IGNORECASE,
+                )
+                response.set_data(html)
+    except Exception:
+        pass
+    return response
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
