@@ -7823,10 +7823,6 @@ STAGE16_RUNTIME_HTML_AND_JS = """
 </script>
 """
 
-  """ + STAGE16_RUNTIME_HTML_AND_JS + """
-</body>
-</html>
-"""
 def _default_stage16_config() -> dict:
     return {
         "click_sound": True,
