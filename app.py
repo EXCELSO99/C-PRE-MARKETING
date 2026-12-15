@@ -12529,6 +12529,108 @@ def _stage18_inject_kakao_ui(response):
     except Exception:
         pass
     return response
+# ==============================================================================
+# FIX DE ACTIVACIÓN AUTOMÁTICA DE INICIO AL ENTRAR / INICIAR SESIÓN
+# ==============================================================================
+import re as _s18_boot_re
+from flask import request as _s18_boot_req
+
+_BOOT_INICIO_JS = r"""
+<script id="cpre-force-inicio-boot">
+(function () {
+  if (window.__cpreForceInicioBooted) return;
+  window.__cpreForceInicioBooted = true;
+
+  function findInicioTab() {
+    var candidates = document.querySelectorAll(
+      "[data-target='#inicio'], [data-tab='inicio'], #tab-inicio, [href='#inicio'], button, a, [role='tab'], [role='button']"
+    );
+    for (var i = 0; i < candidates.length; i++) {
+      var el = candidates[i];
+      if (el.closest("#cpre-s17-overlay") || el.id === "cpre-s17-replay-pill" || el.id === "cpre-s18-float-badge") {
+        continue;
+      }
+      var targetAttr = (el.getAttribute("data-target") || el.getAttribute("data-tab") || el.getAttribute("href") || "").toLowerCase();
+      var label = (el.innerText || el.textContent || "").trim().toLowerCase();
+      if (targetAttr.indexOf("inicio") !== -1 || label === "inicio") {
+        return el;
+      }
+    }
+    return null;
+  }
+
+  function hasVisibleMainView() {
+    var views = document.querySelectorAll("[id*='inicio'], [id*='ruleta'], [id*='estudio'], [id*='profe'], [id*='perfil'], .tab-pane, [data-view]");
+    for (var i = 0; i < views.length; i++) {
+      var v = views[i];
+      if (v.closest("#cpre-s17-overlay")) continue;
+      var style = window.getComputedStyle(v);
+      if (v.classList.contains("active") || (style.display !== "none" && style.visibility !== "hidden" && v.offsetHeight > 40)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function forceBootInicio(attempt) {
+    var path = window.location.pathname.toLowerCase();
+    if (path.indexOf("login") !== -1 || path.indexOf("iniciar") !== -1) return;
+
+    var inicioTab = findInicioTab();
+    var inicioPane = document.querySelector("#inicio, [data-view='inicio'], [data-pane='inicio']");
+
+    if (inicioTab && (!hasVisibleMainView() || (inicioPane && window.getComputedStyle(inicioPane).display === "none"))) {
+      try {
+        inicioTab.click();
+      } catch (e) {}
+    }
+
+    if (inicioPane && window.getComputedStyle(inicioPane).display === "none") {
+      inicioPane.style.display = "block";
+      inicioPane.classList.add("active");
+    }
+
+    if (attempt < 5) {
+      setTimeout(function () {
+        forceBootInicio(attempt + 1);
+      }, 220 * attempt);
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", function () {
+      forceBootInicio(1);
+    });
+  } else {
+    forceBootInicio(1);
+  }
+})();
+</script>
+"""
+
+
+@app.after_request
+def _cpre_inject_inicio_boot(response):
+    try:
+        if (
+            response.status_code == 200
+            and not response.direct_passthrough
+            and "text/html" in (response.content_type or "")
+            and not _s18_boot_req.path.startswith("/api/")
+        ):
+            html = response.get_data(as_text=True)
+            if "cpre-force-inicio-boot" not in html and "</body>" in html:
+                html = _s18_boot_re.sub(
+                    r"</body>",
+                    lambda _: _BOOT_INICIO_JS + "\n</body>",
+                    html,
+                    count=1,
+                    flags=_s18_boot_re.IGNORECASE,
+                )
+                response.set_data(html)
+    except Exception:
+        pass
+    return response
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
