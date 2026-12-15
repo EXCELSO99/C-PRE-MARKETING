@@ -7571,25 +7571,19 @@ STAGE16_HUB_TEMPLATE = """
     <a href="/profe-web" class="dock-btn"><span>Profe Web</span></a>
     <a href="/profile" class="dock-btn active"><span>Perfil</span></a>
   </nav>
-
-  """ + STAGE16_RUNTIME_HTML_AND_JS + """
-</body>
-</html>
-"""
-
 STAGE16_RUNTIME_HTML_AND_JS = """
 <div id="cpreWelcomeOverlay" class="cpre-welcome-overlay" role="dialog" aria-modal="true" aria-labelledby="cpreWelcomeHeading">
   <div class="cpre-welcome-card">
     <div class="cpre-orbit-stage">
       <div class="cpre-orbit-ring-outer"><span class="cpre-orbit-dot"></span></div>
-      <div class="cpre-orbit-ring-inner"></div>
+      <div class="cpre-orbit-ring-inner"><span class="cpre-orbit-dot"></span></div>
       <div class="cpre-orbit-core">C-PRE</div>
     </div>
     <div class="badge-row" style="justify-content:center; margin-bottom:6px;">
       <span class="pill-blue">WORKSPACE ACTIVO</span>
       <span class="pill-red">EDICIÓN PRO</span>
     </div>
-    <div id="cpreWelcomeHeading" class="cpre-welcome-title">Bienvenido a C-PRE Marketing</div>
+    <h2 id="cpreWelcomeHeading" class="cpre-welcome-title">Bienvenido a C-PRE Marketing</h2>
     <p id="cpreWelcomeSubtext" class="cpre-welcome-sub">
       Listo para crear piezas, girar ideas y mover tus campañas con ritmo propio.
     </p>
@@ -7607,7 +7601,7 @@ STAGE16_RUNTIME_HTML_AND_JS = """
 <div id="cpreFloatingAudioBar" class="cpre-audio-fab" aria-label="Control de audio">
   <span id="cpreFabSpinner" class="cpre-fab-spinner paused"></span>
   <span id="cpreFabStatus">Música OFF</span>
-  <button type="button" id="cpreFabMusicBtn" class="cpre-fab-btn" onclick="cpreToggleAmbientMusic()">♪ Play</button>
+  <button type="button" id="cpreFabMusicBtn" class="cpre-fab-btn" onclick="cpreToggleAmbientMusic()">Play</button>
   <button type="button" id="cpreFabClickBtn" class="cpre-fab-btn" onclick="cpreToggleClickSound()">Clic ON</button>
 </div>
 
@@ -7653,12 +7647,10 @@ STAGE16_RUNTIME_HTML_AND_JS = """
       const endFreq = kind === "confirm" ? 780 : 420;
       osc.frequency.setValueAtTime(startFreq, now);
       osc.frequency.exponentialRampToValueAtTime(endFreq, now + 0.055);
-
       const peakGain = Math.min(0.12, Math.max(0.015, (volumePct / 100) * 0.25));
       gain.gain.setValueAtTime(0.0001, now);
       gain.gain.linearRampToValueAtTime(peakGain, now + 0.008);
       gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.065);
-
       osc.connect(gain);
       gain.connect(ctx.destination);
       osc.start(now);
@@ -7700,7 +7692,7 @@ STAGE16_RUNTIME_HTML_AND_JS = """
     } catch (e) {}
   }
 
-  function syncAudioUi() {
+  function syncAudioUI() {
     const spinner = document.getElementById("cpreFabSpinner");
     const statusTxt = document.getElementById("cpreFabStatus");
     const musicBtn = document.getElementById("cpreFabMusicBtn");
@@ -7714,7 +7706,7 @@ STAGE16_RUNTIME_HTML_AND_JS = """
       statusTxt.textContent = musicEnabled ? "Instrumental ON" : "Música OFF";
     }
     if (musicBtn) {
-      musicBtn.textContent = musicEnabled ? "❚❚ Pausa" : "♪ Play";
+      musicBtn.textContent = musicEnabled ? "❚❚ Pausa" : "▶ Play";
       musicBtn.classList.toggle("active-music", musicEnabled);
     }
     if (clickBtn) {
@@ -7747,7 +7739,7 @@ STAGE16_RUNTIME_HTML_AND_JS = """
       clearInterval(musicTimer);
       musicTimer = null;
     }
-    syncAudioUi();
+    syncAudioUI();
   };
 
   window.cpreToggleClickSound = function() {
@@ -7755,7 +7747,7 @@ STAGE16_RUNTIME_HTML_AND_JS = """
     if (clickEnabled) {
       window.cprePlayClickTone("confirm");
     }
-    syncAudioUi();
+    syncAudioUI();
   };
 
   window.cprePreviewTrack = function(trackId) {
@@ -7765,7 +7757,7 @@ STAGE16_RUNTIME_HTML_AND_JS = """
     musicEnabled = true;
     ensureAudioContext();
     restartMusicLoop();
-    syncAudioUi();
+    syncAudioUI();
   };
 
   window.cpreOpenWelcomeModal = function() {
@@ -7786,7 +7778,7 @@ STAGE16_RUNTIME_HTML_AND_JS = """
       ensureAudioContext();
       restartMusicLoop();
       window.cprePlayClickTone("confirm");
-      syncAudioUi();
+      syncAudioUI();
     } else {
       window.cprePlayClickTone("tap");
     }
@@ -7811,7 +7803,7 @@ STAGE16_RUNTIME_HTML_AND_JS = """
     }
   });
 
-  syncAudioUi();
+  syncAudioUI();
   if (musicEnabled) {
     restartMusicLoop();
   }
@@ -7823,14 +7815,17 @@ STAGE16_RUNTIME_HTML_AND_JS = """
     alreadySeen = sessionStorage.getItem("cpre_welcome_seen") === "1";
   } catch (e) {}
 
-  if ((isHomeRoute || shouldAutoWelcome) && !alreadySeen) {
+  if (isHomeRoute && shouldAutoWelcome && !alreadySeen) {
     setTimeout(window.cpreOpenWelcomeModal, 180);
   }
 })();
 </script>
 """
 
-
+  """ + STAGE16_RUNTIME_HTML_AND_JS + """
+</body>
+</html>
+"""
 def _default_stage16_config() -> dict:
     return {
         "click_sound": True,
