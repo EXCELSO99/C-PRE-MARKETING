@@ -7571,6 +7571,7 @@ STAGE16_HUB_TEMPLATE = """
     <a href="/profe-web" class="dock-btn"><span>Profe Web</span></a>
     <a href="/profile" class="dock-btn active"><span>Perfil</span></a>
   </nav>
+  """
 STAGE16_RUNTIME_HTML_AND_JS = """
 <div id="cpreWelcomeOverlay" class="cpre-welcome-overlay" role="dialog" aria-modal="true" aria-labelledby="cpreWelcomeHeading">
   <div class="cpre-welcome-card">
