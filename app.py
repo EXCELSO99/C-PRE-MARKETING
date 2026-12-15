@@ -12631,6 +12631,181 @@ def _cpre_inject_inicio_boot(response):
     except Exception:
         pass
     return response
+# ==============================================================================
+# PARCHE DE ESTABILIDAD: WELCOME LIMPIO, SIN CHOQUES DE PANTALLA NI SOLAPES
+# ==============================================================================
+import re as _s19_re
+from flask import request as _s19_req
+
+_STABILITY_PATCH_JS = r"""
+<script id="cpre-stability-patch-v1">
+(function () {
+  if (window.__cpreStabilityPatchV1) return;
+  window.__cpreStabilityPatchV1 = true;
+
+  var S17_KEY = "cpre_s17_completed_v1";
+
+  function isLoginViewActive() {
+    var path = (window.location.pathname || "").toLowerCase();
+    var hash = (window.location.hash || "").toLowerCase();
+    if (path.indexOf("login") !== -1 || path.indexOf("iniciar") !== -1 || hash.indexOf("login") !== -1) {
+      return true;
+    }
+    var passInput = document.querySelector('input[type="password"]');
+    if (passInput && passInput.offsetParent !== null) {
+      return true;
+    }
+    var txt = (document.body && document.body.innerText) || "";
+    return /iniciar\s*sesi[oó]n|crear\s*cuenta|contrase[ñn]a/i.test(txt) && !/cerrar\s*sesi[oó]n/i.test(txt);
+  }
+
+  function renderCleanWelcomeArt() {
+    var canvas = document.getElementById("cpre-s17-hero-canvas");
+    var imgEl = document.getElementById("cpre-s17-hero-img");
+    if (!canvas) return;
+    if (imgEl && imgEl.getAttribute("src")) return;
+
+    var ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    var w = canvas.width = 960;
+    var h = canvas.height = 600;
+
+    var g = ctx.createLinearGradient(0, 0, w, h);
+    g.addColorStop(0, "#090d16");
+    g.addColorStop(0.5, "#111827");
+    g.addColorStop(1, "#05070c");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+
+    var rad = ctx.createRadialGradient(w * 0.5, h * 0.45, 20, w * 0.5, h * 0.45, 360);
+    rad.addColorStop(0, "rgba(56, 189, 248, 0.24)");
+    rad.addColorStop(0.55, "rgba(37, 99, 235, 0.12)");
+    rad.addColorStop(1, "rgba(0, 0, 0, 0)");
+    ctx.fillStyle = rad;
+    ctx.fillRect(0, 0, w, h);
+
+    // Marco arquitectónico y tarjetas de estudio
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.14)";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(48, 42, w - 96, h - 84);
+
+    ctx.fillStyle = "rgba(255, 255, 255, 0.05)";
+    ctx.fillRect(110, 130, 210, 320);
+    ctx.fillRect(640, 150, 210, 280);
+
+    ctx.fillStyle = "rgba(15, 23, 42, 0.92)";
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.35)";
+    ctx.lineWidth = 2.5;
+    ctx.fillRect(310, 100, 340, 390);
+    ctx.strokeRect(310, 100, 340, 390);
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "800 62px 'Plus Jakarta Sans', 'Inter', sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("C-PRE", w * 0.5, 275);
+
+    ctx.fillStyle = "#7dd3fc";
+    ctx.font = "700 18px 'Plus Jakarta Sans', 'Inter', sans-serif";
+    ctx.fillText("STUDIO · SISTEMA LISTO", w * 0.5, 318);
+
+    ctx.fillStyle = "#fee500";
+    ctx.fillRect(370, 365, 220, 10);
+  }
+
+  function guardOverlayState() {
+    var overlay = document.getElementById("cpre-s17-overlay");
+    if (!overlay) return;
+
+    // Nunca mostrar la capa de bienvenida encima del formulario de login
+    if (isLoginViewActive() && !overlay.dataset.manualOpen) {
+      overlay.classList.add("cpre-s17-hidden");
+      document.body.classList.remove("cpre-s17-locked");
+      return;
+    }
+
+    if (!overlay.classList.contains("cpre-s17-hidden")) {
+      renderCleanWelcomeArt();
+    }
+  }
+
+  function positionFloatingControlsCleanly() {
+    var kakaoBadge = document.getElementById("cpre-s18-float-badge");
+    var replayPill = document.getElementById("cpre-s17-replay-pill");
+
+    if (kakaoBadge) {
+      kakaoBadge.style.left = "12px";
+      kakaoBadge.style.right = "auto";
+      kakaoBadge.style.bottom = "14px";
+      kakaoBadge.style.zIndex = "880";
+    }
+    if (replayPill) {
+      replayPill.style.right = "12px";
+      replayPill.style.left = "auto";
+      replayPill.style.bottom = "14px";
+      replayPill.style.zIndex = "880";
+    }
+  }
+
+  var origLaunch = window.cpreLaunchStage17Experience;
+  window.cpreLaunchStage17Experience = function (forceRestart) {
+    var overlay = document.getElementById("cpre-s17-overlay");
+    if (overlay) {
+      overlay.dataset.manualOpen = "1";
+    }
+    if (typeof origLaunch === "function") {
+      origLaunch(forceRestart);
+    }
+    renderCleanWelcomeArt();
+    setTimeout(renderCleanWelcomeArt, 120);
+    setTimeout(renderCleanWelcomeArt, 400);
+  };
+
+  function runStabilityPass() {
+    guardOverlayState();
+    positionFloatingControlsCleanly();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", function () {
+      runStabilityPass();
+      setTimeout(runStabilityPass, 250);
+      setTimeout(runStabilityPass, 800);
+    });
+  } else {
+    runStabilityPass();
+    setTimeout(runStabilityPass, 250);
+    setTimeout(runStabilityPass, 800);
+  }
+
+  window.addEventListener("hashchange", runStabilityPass);
+  window.addEventListener("popstate", runStabilityPass);
+})();
+</script>
+"""
+
+
+@app.after_request
+def _cpre_stability_patch_after_request(response):
+    try:
+        if (
+            response.status_code == 200
+            and not response.direct_passthrough
+            and "text/html" in (response.content_type or "")
+            and not _s19_req.path.startswith("/api/")
+        ):
+            html = response.get_data(as_text=True)
+            if "cpre-stability-patch-v1" not in html and "</body>" in html:
+                html = _s19_re.sub(
+                    r"</body>",
+                    lambda _: _STABILITY_PATCH_JS + "\n</body>",
+                    html,
+                    count=1,
+                    flags=_s19_re.IGNORECASE,
+                )
+                response.set_data(html)
+    except Exception:
+        pass
+    return response
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
