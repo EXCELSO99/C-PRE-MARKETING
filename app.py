@@ -3,6 +3,32 @@ from datetime import datetime, timezone
 from flask import Flask, jsonify, make_response, redirect, render_template_string, request, url_for
 
 app = Flask(__name__)
+# --- SESIÓN PERMANENTE ENTRE ACTUALIZACIONES ---
+from datetime import timedelta as _td_sess
+import os as _os_sess
+from flask import session as _fl_sess
+
+_APP_SECRET = (
+    _os_sess.environ.get("CPRE_SECRET_KEY")
+    or _os_sess.environ.get("SECRET_KEY")
+    or "cpre-persistencia-sesion-fija-2026"
+)
+app.secret_key = _APP_SECRET
+app.config["SECRET_KEY"] = _APP_SECRET
+app.config["PERMANENT_SESSION_LIFETIME"] = _td_sess(days=3650)
+app.config["SESSION_REFRESH_EACH_REQUEST"] = True
+app.config["SESSION_COOKIE_HTTPONLY"] = True
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+app.config["SESSION_COOKIE_SECURE"] = _os_sess.environ.get("RENDER", "").lower() == "true"
+
+@app.before_request
+def _renovar_sesion_activa():
+    try:
+        if any(k in _fl_sess for k in ("user", "user_id", "username", "email", "logged_in", "auth_user")):
+            _fl_sess.permanent = True
+            _fl_sess.modified = True
+    except Exception:
+        pass
 
 # Configuración segura respaldada por variables de entorno en Render
 app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "cpre_marketing_dev_secret_key")
