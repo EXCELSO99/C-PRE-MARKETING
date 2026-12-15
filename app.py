@@ -11985,6 +11985,112 @@ def _stage17_inject_welcome_experience(response):
     except Exception:
         pass
     return response
+# --- RESPALDO DE SESIÓN EN CACHÉ DEL NAVEGADOR (LOCALSTORAGE) ---
+import re as _re_ls
+from flask import request as _req_ls
+
+_SESSION_CACHE_JS = r"""
+<script id="cpre-session-cache-guard">
+(function () {
+  if (window.__cpreSessionCacheInstalled) return;
+  window.__cpreSessionCacheInstalled = true;
+
+  var STORAGE_KEY = "cpre_auth_session_cache_v1";
+
+  function readCache() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function writeCache(payload) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+    } catch (e) {}
+  }
+
+  // Detecta si la página ya está autenticada (por sesión activa o elementos del panel)
+  function isAuthenticatedNow() {
+    var bodyText = (document.body && document.body.innerText) || "";
+    var hasLogout = /cerrar\s*sesi[oó]n|salir|mi\s*cuenta|perfil/i.test(bodyText)
+      && !/iniciar\s*sesi[oó]n\s*para\s*continuar|contrase[ñn]a\s*requerida/i.test(bodyText);
+    return Boolean(window.__CPRE_USER__ || window.CPRE_USER || hasLogout);
+  }
+
+  // Guarda en caché cuando hay sesión activa
+  function syncSessionCache() {
+    if (isAuthenticatedNow()) {
+      writeCache({
+        savedAt: Date.now(),
+        path: window.location.pathname,
+        user: window.__CPRE_USER__ || window.CPRE_USER || true
+      });
+    }
+  }
+
+  // Si cae en una vista de login teniendo caché guardada, intenta restaurar/enviar sesión
+  function tryRestoreIfOnLogin() {
+    var cached = readCache();
+    if (!cached || !cached.user) return;
+
+    var path = window.location.pathname.toLowerCase();
+    var isLoginPage = path.indexOf("login") !== -1 || path.indexOf("iniciar") !== -1;
+    if (!isLoginPage) return;
+
+    // Si hay un formulario con campos guardados por el navegador o token, lo apoya
+    var form = document.querySelector("form");
+    if (!form) return;
+
+    var userInput = form.querySelector('input[type="text"], input[type="email"], input[name*="user"], input[name*="email"]');
+    var passInput = form.querySelector('input[type="password"]');
+    if (userInput && passInput && userInput.value && passInput.value && !form.dataset.cpreAutoSubmitted) {
+      form.dataset.cpreAutoSubmitted = "1";
+      setTimeout(function () {
+        try { form.submit(); } catch (e) {}
+      }, 250);
+    }
+  }
+
+  function boot() {
+    syncSessionCache();
+    tryRestoreIfOnLogin();
+    setTimeout(syncSessionCache, 800);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", boot);
+  } else {
+    boot();
+  }
+})();
+</script>
+"""
+
+@app.after_request
+def _inyectar_cache_sesion(response):
+    try:
+        if (
+            response.status_code == 200
+            and not response.direct_passthrough
+            and "text/html" in (response.content_type or "")
+            and not _req_ls.path.startswith("/api/")
+        ):
+            html = response.get_data(as_text=True)
+            if "cpre-session-cache-guard" not in html and "</body>" in html:
+                html = _re_ls.sub(
+                    r"</body>",
+                    lambda _: _SESSION_CACHE_JS + "\n</body>",
+                    html,
+                    count=1,
+                    flags=_re_ls.IGNORECASE,
+                )
+                response.set_data(html)
+    except Exception:
+        pass
+    return response
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
