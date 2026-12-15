@@ -12091,6 +12091,444 @@ def _inyectar_cache_sesion(response):
     except Exception:
         pass
     return response
+# ==============================================================================
+# ETAPA 2 (STAGE 18) — ESTILO KAKAO, SUPERFICIES LIMPIAS Y PROFUNDIDAD FLOTANTE
+# ==============================================================================
+import re as _s18_re
+from flask import jsonify as _s18_jsonify, request as _s18_request
+
+STAGE18_ENABLED = True
+
+STAGE18_CSS = r"""
+<style id="cpre-stage18-kakao-depth">
+  :root {
+    --s18-bg-canvas: #f4f5f7;
+    --s18-bg-surface: #ffffff;
+    --s18-bg-subtle: #eef1f5;
+    --s18-ink-primary: #191919;
+    --s18-ink-secondary: #5c6470;
+    --s18-ink-muted: #8b95a1;
+    --s18-kakao-yellow: #fee500;
+    --s18-kakao-yellow-press: #f5dc00;
+    --s18-kakao-brown: #3c1e1e;
+    --s18-border-hairline: rgba(25, 25, 25, 0.08);
+    --s18-border-card: rgba(25, 25, 25, 0.11);
+    --s18-shadow-float-sm: 0 6px 18px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.04);
+    --s18-shadow-float-md: 0 16px 36px rgba(15, 23, 42, 0.10), 0 4px 10px rgba(15, 23, 42, 0.05);
+    --s18-shadow-float-lg: 0 24px 54px rgba(15, 23, 42, 0.15), 0 8px 18px rgba(15, 23, 42, 0.07);
+    --s18-radius-card: 22px;
+    --s18-radius-control: 14px;
+    --s18-radius-pill: 999px;
+    --s18-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  /* Base limpia estilo producto internacional / Kakao */
+  body:not(.cpre-s17-locked) {
+    background-color: var(--s18-bg-canvas) !important;
+    color: var(--s18-ink-primary) !important;
+    font-family: "Plus Jakarta Sans", "Pretendard", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+    letter-spacing: -0.012em;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Contenedores principales y secciones con aire y orden */
+  body:not(.cpre-s17-locked) main,
+  body:not(.cpre-s17-locked) .container,
+  body:not(.cpre-s17-locked) .main-content,
+  body:not(.cpre-s17-locked) [class*="content"],
+  body:not(.cpre-s17-locked) [class*="section"] {
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  /* Tarjetas flotantes con elevación limpia y borde sutil */
+  body:not(.cpre-s17-locked) .card,
+  body:not(.cpre-s17-locked) [class*="card"],
+  body:not(.cpre-s17-locked) [class*="panel"],
+  body:not(.cpre-s17-locked) [class*="box"],
+  body:not(.cpre-s17-locked) [class*="tile"] {
+    background-color: var(--s18-bg-surface);
+    border: 1px solid var(--s18-border-card);
+    border-radius: var(--s18-radius-card);
+    box-shadow: var(--s18-shadow-float-sm);
+    transition: transform 0.24s var(--s18-ease), box-shadow 0.24s var(--s18-ease), border-color 0.24s ease;
+  }
+
+  /* Evita aplicar sombra flotante blanca encima de nuestra escena oscura de Stage 17 */
+  #cpre-s17-overlay,
+  #cpre-s17-overlay * {
+    box-shadow: none;
+  }
+  #cpre-s17-overlay .cpre-s17-hero-card,
+  #cpre-s17-overlay .cpre-s17-slide-card {
+    box-shadow: 0 28px 64px rgba(0, 0, 0, 0.78);
+  }
+
+  /* Elevación flotante al tocar o pasar por encima en tarjetas interactivas */
+  @media (hover: hover) {
+    body:not(.cpre-s17-locked) .card:hover,
+    body:not(.cpre-s17-locked) [class*="card"]:hover {
+      transform: translateY(-3px);
+      box-shadow: var(--s18-shadow-float-md);
+      border-color: rgba(25, 25, 25, 0.18);
+    }
+  }
+
+  body:not(.cpre-s17-locked) .card:active,
+  body:not(.cpre-s17-locked) [class*="card"]:active {
+    transform: translateY(-1px) scale(0.992);
+  }
+
+  /* Encabezados y barras superiores estilo Kakao (limpios, definidos y firmes) */
+  body:not(.cpre-s17-locked) header,
+  body:not(.cpre-s17-locked) nav,
+  body:not(.cpre-s17-locked) [class*="header"],
+  body:not(.cpre-s17-locked) [class*="navbar"],
+  body:not(.cpre-s17-locked) [class*="topbar"] {
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--s18-border-hairline);
+    box-shadow: 0 4px 18px rgba(15, 23, 42, 0.04);
+  }
+
+  /* Barra inferior flotante tipo app nativa */
+  body:not(.cpre-s17-locked) [class*="bottom-nav"],
+  body:not(.cpre-s17-locked) [class*="tab-bar"],
+  body:not(.cpre-s17-locked) footer[class*="nav"] {
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-top: 1px solid var(--s18-border-hairline);
+    box-shadow: 0 -8px 28px rgba(15, 23, 42, 0.08);
+  }
+
+  /* Botones principales con peso táctil Kakao + profundidad */
+  body:not(.cpre-s17-locked) button,
+  body:not(.cpre-s17-locked) .btn,
+  body:not(.cpre-s17-locked) [role="button"] {
+    border-radius: var(--s18-radius-control);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    transition: transform 0.16s var(--s18-ease), box-shadow 0.2s var(--s18-ease), background-color 0.18s ease;
+  }
+
+  body:not(.cpre-s17-locked) button:active,
+  body:not(.cpre-s17-locked) .btn:active,
+  body:not(.cpre-s17-locked) [role="button"]:active {
+    transform: scale(0.97);
+  }
+
+  /* Botón de acción destacado estilo Kakao */
+  .cpre-s18-btn-kakao {
+    background: var(--s18-kakao-yellow) !important;
+    color: var(--s18-kakao-brown) !important;
+    border: 1px solid rgba(60, 30, 30, 0.12) !important;
+    box-shadow: 0 8px 20px rgba(254, 229, 0, 0.28) !important;
+  }
+
+  .cpre-s18-btn-kakao:hover {
+    background: var(--s18-kakao-yellow-press) !important;
+    box-shadow: 0 12px 24px rgba(254, 229, 0, 0.36) !important;
+  }
+
+  /* Campos de entrada limpios y legibles */
+  body:not(.cpre-s17-locked) input,
+  body:not(.cpre-s17-locked) textarea,
+  body:not(.cpre-s17-locked) select {
+    background-color: var(--s18-bg-surface);
+    color: var(--s18-ink-primary);
+    border: 1px solid var(--s18-border-card);
+    border-radius: var(--s18-radius-control);
+    box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.04);
+    transition: border-color 0.18s ease, box-shadow 0.18s ease;
+  }
+
+  body:not(.cpre-s17-locked) input:focus,
+  body:not(.cpre-s17-locked) textarea:focus,
+  body:not(.cpre-s17-locked) select:focus {
+    outline: none;
+    border-color: #191919;
+    box-shadow: 0 0 0 3px rgba(25, 25, 25, 0.09);
+  }
+
+  /* Micro-widget flotante de estado de arquitectura Kakao / Comercial */
+  #cpre-s18-float-badge {
+    position: fixed;
+    left: 14px;
+    bottom: 74px;
+    z-index: 890;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 12px;
+    border-radius: var(--s18-radius-pill);
+    background: #ffffff;
+    color: var(--s18-ink-primary);
+    border: 1px solid var(--s18-border-card);
+    box-shadow: var(--s18-shadow-float-md);
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    user-select: none;
+    transition: transform 0.2s var(--s18-ease), box-shadow 0.2s var(--s18-ease);
+  }
+
+  #cpre-s18-float-badge:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--s18-shadow-float-lg);
+  }
+
+  #cpre-s18-float-badge .s18-badge-chip {
+    background: var(--s18-kakao-yellow);
+    color: var(--s18-kakao-brown);
+    font-size: 10px;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: var(--s18-radius-pill);
+    letter-spacing: 0.04em;
+  }
+
+  /* Panel flotante limpio para inspeccionar niveles de profundidad y estilo */
+  #cpre-s18-depth-drawer {
+    position: fixed;
+    left: 14px;
+    right: 14px;
+    bottom: 124px;
+    max-width: 440px;
+    z-index: 950;
+    background: var(--s18-bg-surface);
+    color: var(--s18-ink-primary);
+    border: 1px solid var(--s18-border-card);
+    border-radius: var(--s18-radius-card);
+    box-shadow: var(--s18-shadow-float-lg);
+    padding: 16px;
+    display: none;
+    animation: cpreS18PopUp 0.24s var(--s18-ease);
+  }
+
+  #cpre-s18-depth-drawer.is-open {
+    display: block;
+  }
+
+  @keyframes cpreS18PopUp {
+    from {
+      opacity: 0;
+      transform: translateY(10px) scale(0.98);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  .cpre-s18-drawer-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+
+  .cpre-s18-drawer-title {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--s18-ink-primary);
+  }
+
+  .cpre-s18-drawer-close {
+    border: 1px solid var(--s18-border-card);
+    background: var(--s18-bg-subtle);
+    color: var(--s18-ink-primary);
+    width: 28px;
+    height: 28px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .cpre-s18-drawer-desc {
+    margin: 0 0 12px;
+    font-size: 12.5px;
+    line-height: 1.48;
+    color: var(--s18-ink-secondary);
+  }
+
+  .cpre-s18-depth-options {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+
+  .cpre-s18-depth-opt {
+    padding: 9px 8px;
+    border-radius: 12px;
+    border: 1px solid var(--s18-border-card);
+    background: var(--s18-bg-subtle);
+    color: var(--s18-ink-primary);
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: center;
+  }
+
+  .cpre-s18-depth-opt.is-selected {
+    background: var(--s18-kakao-yellow);
+    color: var(--s18-kakao-brown);
+    border-color: rgba(60, 30, 30, 0.22);
+  }
+
+  body.s18-depth-suave [class*="card"],
+  body.s18-depth-suave .card {
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04) !important;
+  }
+
+  body.s18-depth-intensa [class*="card"],
+  body.s18-depth-intensa .card {
+    box-shadow: 0 20px 44px rgba(15, 23, 42, 0.14), 0 6px 14px rgba(15, 23, 42, 0.06) !important;
+  }
+</style>
+"""
+
+STAGE18_HTML_AND_JS = r"""
+<div id="cpre-s18-depth-drawer" role="dialog" aria-label="Profundidad flotante Kakao UI">
+  <div class="cpre-s18-drawer-head">
+    <h3 class="cpre-s18-drawer-title">Estilo Kakao · Profundidad Flotante</h3>
+    <button type="button" id="cpre-s18-close-drawer" class="cpre-s18-drawer-close" aria-label="Cerrar">✕</button>
+  </div>
+  <p class="cpre-s18-drawer-desc">
+    Ajusta el nivel de elevación flotante de las tarjetas y superficies para mantener un acabado limpio y comercial.
+  </p>
+  <div class="cpre-s18-depth-options">
+    <button type="button" class="cpre-s18-depth-opt" data-depth="suave">Flote Suave</button>
+    <button type="button" class="cpre-s18-depth-opt is-selected" data-depth="equilibrado">Kakao Base</button>
+    <button type="button" class="cpre-s18-depth-opt" data-depth="intensa">Flote Alto</button>
+  </div>
+</div>
+
+<script id="cpre-stage18-runtime">
+(function () {
+  if (window.__cpreStage18Booted) return;
+  window.__cpreStage18Booted = true;
+
+  var DEPTH_KEY = "cpre_s18_kakao_depth_v1";
+
+  function applyDepthMode(mode) {
+    var clean = (mode === "suave" || mode === "intensa") ? mode : "equilibrado";
+    document.body.classList.remove("s18-depth-suave", "s18-depth-intensa");
+    if (clean === "suave") document.body.classList.add("s18-depth-suave");
+    if (clean === "intensa") document.body.classList.add("s18-depth-intensa");
+
+    var opts = document.querySelectorAll(".cpre-s18-depth-opt");
+    for (var i = 0; i < opts.length; i++) {
+      opts[i].classList.toggle("is-selected", opts[i].getAttribute("data-depth") === clean);
+    }
+
+    try {
+      localStorage.setItem(DEPTH_KEY, clean);
+    } catch (e) {}
+  }
+
+  function decoratePrimaryButtons() {
+    var btns = document.querySelectorAll("button, .btn, [role='button']");
+    for (var i = 0; i < btns.length; i++) {
+      var el = btns[i];
+      if (el.closest("#cpre-s17-overlay") || el.id === "cpre-s18-float-badge" || el.id === "cpre-s17-replay-pill") {
+        continue;
+      }
+      var txt = (el.innerText || "").trim().toLowerCase();
+      if (/crear|guardar|generar|explorar|continuar|lanzar|publicar|iniciar/.test(txt)) {
+        el.classList.add("cpre-s18-btn-kakao");
+      }
+    }
+  }
+
+  function ensureFloatBadge() {
+    if (document.getElementById("cpre-s18-float-badge")) return;
+    var badge = document.createElement("button");
+    badge.id = "cpre-s18-float-badge";
+    badge.type = "button";
+    badge.innerHTML = '<span class="s18-badge-chip">KAKAO UI</span><span>Flote</span>';
+    badge.addEventListener("click", function () {
+      var drawer = document.getElementById("cpre-s18-depth-drawer");
+      if (drawer) drawer.classList.toggle("is-open");
+    });
+    document.body.appendChild(badge);
+  }
+
+  function initStage18() {
+    var savedDepth = "equilibrado";
+    try {
+      savedDepth = localStorage.getItem(DEPTH_KEY) || "equilibrado";
+    } catch (e) {}
+
+    applyDepthMode(savedDepth);
+    decoratePrimaryButtons();
+    ensureFloatBadge();
+
+    var closeBtn = document.getElementById("cpre-s18-close-drawer");
+    if (closeBtn) {
+      closeBtn.addEventListener("click", function () {
+        var drawer = document.getElementById("cpre-s18-depth-drawer");
+        if (drawer) drawer.classList.remove("is-open");
+      });
+    }
+
+    var opts = document.querySelectorAll(".cpre-s18-depth-opt");
+    for (var i = 0; i < opts.length; i++) {
+      opts[i].addEventListener("click", function () {
+        applyDepthMode(this.getAttribute("data-depth"));
+      });
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initStage18);
+  } else {
+    initStage18();
+  }
+})();
+</script>
+"""
+
+
+def _stage18_render_bundle() -> str:
+    return STAGE18_CSS + "\n" + STAGE18_HTML_AND_JS
+
+
+@app.route("/api/stage18/status", methods=["GET"])
+def _stage18_status_endpoint():
+    return _s18_jsonify({
+        "ok": True,
+        "stage": 18,
+        "feature": "kakao_clean_ui_and_floating_depth",
+        "enabled": STAGE18_ENABLED,
+    })
+
+
+@app.after_request
+def _stage18_inject_kakao_ui(response):
+    if not STAGE18_ENABLED:
+        return response
+    try:
+        if (
+            response.status_code == 200
+            and not response.direct_passthrough
+            and "text/html" in (response.content_type or "")
+            and not _s18_request.path.startswith("/api/")
+        ):
+            html = response.get_data(as_text=True)
+            if "cpre-stage18-kakao-depth" not in html and "</body>" in html:
+                bundle = _stage18_render_bundle()
+                html = _s18_re.sub(r"</body>", lambda _: bundle + "\n</body>", html, count=1, flags=_s18_re.IGNORECASE)
+                response.set_data(html)
+    except Exception:
+        pass
+    return response
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
